@@ -31,7 +31,7 @@ namespace MedusaHorror.Gameplay
                 if (ApartmentOwned) return "主线完成 · 已在霓虹街区安家";
                 var home = Instance ? Instance.apartment : null;
                 int price = Pricing.Apply(home ? home.price : HousingGrant);
-                return "主线 · 整备街西侧一层，购买公寓 7B\n房价 " + price + " · 余额 " + Wallet.Coins;
+                return "主线 · 整备街西侧一楼终端购买七层 7B\n房价 " + price + " · 余额 " + Wallet.Coins;
             }
         }
 
@@ -68,21 +68,21 @@ namespace MedusaHorror.Gameplay
             while(SceneLoader.IsLoading||CheckpointSystem.Restoring)yield return null;
             yield return new WaitForSeconds(.6f);
             // 点位由编辑器在真实场景中验收；若资源缺失仍保留可替换终端。
-            AddPoint(0,"街区联络台",new Vector3(-18,1,-58.5f),"Transit/DispatchTerminal");
-            AddPoint(1,"西侧供电记录",new Vector3(-27,1,-37),"Transit/RelayTerminal");
-            AddPoint(2,"北侧信号记录",new Vector3(-24,1,-16),"Transit/RelayTerminal");
-            AddPoint(3,"巡防应急补给",new Vector3(-21,1,-51),"Transit/RelayTerminal");
-            AddPoint(4,"旧街补给箱",new Vector3(-3,1,-30),"Transit/RelayTerminal");
-            AddPoint(5,"北侧遗留补给",new Vector3(-12,1,-2),"Transit/RelayTerminal");
-            AddPoint(6,"西市配送柜",new Vector3(-77,1,-32),"Transit/RelayTerminal");
-            AddPoint(7,"北环急救柜",new Vector3(-39,1,48),"Transit/RelayTerminal");
-            AddPoint(8,"东码头储水柜",new Vector3(54,1,16),"Transit/RelayTerminal");
+            AddPoint(0,"街区联络台",new Vector3(-20.5f,1,-58.17f),"Transit/DispatchTerminal");
+            AddPoint(1,"西侧供电记录",new Vector3(-27,1,-37.87f),"Transit/RelayTerminal");
+            AddPoint(2,"北侧信号记录",new Vector3(-24,1,-14),"Transit/RelayTerminal");
+            AddPoint(3,"巡防应急补给",new Vector3(-21,1,-53.5f),"Transit/RelayTerminal");
+            AddPoint(4,"旧街补给箱",new Vector3(-6,1,-30),"Transit/RelayTerminal");
+            AddPoint(5,"北侧遗留补给",new Vector3(-12,1,-1.5f),"Transit/RelayTerminal");
+            AddPoint(6,"西市配送柜",new Vector3(-77,1,-29),"Transit/RelayTerminal");
+            AddPoint(7,"北环急救柜",new Vector3(-39,1,51),"Transit/RelayTerminal");
+            AddPoint(8,"东码头储水柜",new Vector3(54,1,18.67f),"Transit/RelayTerminal");
             foreach (var house in FindObjectsOfType<HousePurchase>())
                 if (house.houseId == ApartmentId) { apartment = house; break; }
             GrantHousingSupport();
             ShowObjective();
             if (!FindObjectOfType<NeonTrainArrival>() && !MainComplete)
-                StoryBanner.Show("霓虹街区 · 安家", "走访西市、北环和东码头，领取置业补助。7B 在整备街西侧一层。", 7);
+                StoryBanner.Show("霓虹街区 · 安家", "走访西市、北环和东码头，领取置业补助。整备街西侧一楼购房，乘住宅电梯到七层 7B。", 7);
         }
         void AddPoint(int id,string label,Vector3 desired,string resource)
         {
@@ -91,6 +91,12 @@ namespace MedusaHorror.Gameplay
             var prefab=Resources.Load<GameObject>(resource);
             var go=prefab!=null?Instantiate(prefab):GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name="NeonMission_"+id;go.transform.SetParent(transform,false);go.transform.position=floor;go.transform.rotation=Quaternion.Euler(0,90,0);
+            if(id==0)
+            {
+                go.transform.localScale=new Vector3(.19f,1,1);
+                go.GetComponent<BoxCollider>().size=new Vector3(4.6f,1.25f,.5f);
+            }
+            else go.transform.rotation=Quaternion.Euler(0,id==1||id==3?0:id==4?90:180,0);
             var point=go.AddComponent<NeonMissionPoint>();point.id=id;point.label=label;Points.Add(point);
         }
         public static bool FindFloor(Vector3 desired,out Vector3 floor)

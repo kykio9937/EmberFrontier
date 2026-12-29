@@ -115,3 +115,6 @@ regress_run.log
 /Assets/SkyportArt/
 /Assets/StationLife/*.tga
 /Assets/StationLife/*.tga.meta
+
+/Assets/Loft7B/
+/Assets/Loft7B.meta

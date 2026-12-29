@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using MedusaHorror.Core;
 using MedusaHorror.Player;
 
@@ -45,6 +45,7 @@ namespace MedusaHorror.Gameplay
 
             Vector3 a = _player.position;
             Vector3 b = _origin;
+            if (Mathf.Abs(a.y-b.y)>pickupRadius && GetComponentInParent<HouseBuildMode>()) return;
             a.y = 0f;
             b.y = 0f;
             if ((a - b).sqrMagnitude <= pickupRadius * pickupRadius) Collect();

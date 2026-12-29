@@ -106,6 +106,7 @@ namespace MedusaHorror.Gameplay
                 if (c == null) continue;
                 var d = c.GetComponentInParent<IInteractable>();
                 if (d == null || !d.CanInteract) continue;
+                if (d is ResidenceLift lift && c.transform != lift.transform) continue;
                 if (d is W1ObjectivePickup || d is IsolationConsole || d is FacilityDoor)
                 {
                     var cam=Camera.main;
@@ -142,8 +143,9 @@ namespace MedusaHorror.Gameplay
                 if (!HasLineOfSight(origin, c, d)) continue;
                 float dist = Vector3.Distance(origin,c.ClosestPoint(origin));
                 // 公寓里床沿、收纳箱和接驳机距离很近，优先响应正前方的物件。
-                if (gameObject.scene.name == "W4_NeonStreet" && c.GetComponentInParent<HouseBuildMode>() && to.sqrMagnitude > .01f)
+                if (gameObject.scene.name == "W4_NeonStreet" && (d is HousePurchase || d is ResidenceLift || c.GetComponentInParent<HouseBuildMode>()) && to.sqrMagnitude > .01f)
                     dist += 1.6f * (1f - Vector3.Dot(fwd, to.normalized));
+                if((d is HousePurchase || d is ResidenceLights) && Vector3.Dot(fwd,to.normalized)>.94f)return d;
                 if (dist < bestDist) { bestDist = dist; best = d; }
             }
             return best;
@@ -159,6 +161,9 @@ namespace MedusaHorror.Gameplay
             {
                 if (hit.transform.IsChildOf(transform)) continue;
                 if (hit.collider.GetComponentInParent<IInteractable>() == interactable) continue;
+#if UNITY_EDITOR
+                if(InputReader.debugOverrideEnabled && input.InteractPressed)Debug.Log("BLOCKED "+candidate.name+" by "+hit.collider.name);
+#endif
                 return false;
             }
             return true;
