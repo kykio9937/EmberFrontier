@@ -88,7 +88,7 @@ namespace MedusaHorror.Player
                 float drive=_melee.IsSwinging?.52f+.48f*wind:follow*.52f;
                 guardBlend=Mathf.Lerp(guardBlend,drive,1-Mathf.Exp(-(drive>guardBlend?18:7)*dt));
                 float side=_melee.LastComboStep==1?1:-1;
-                float wave=Mathf.Sin(stepClock-.45f)*walkWeight;
+                float wave=_motion.SupportSwing;
                 float rest=(1-stow)*(1-guardBlend);
                 var offset=new Vector3(.013f*lag.x+.004f*Mathf.Cos(breathClock),.012f*lag.y+.006f*breath,.005f*breath);
                 right+=_camera.transform.TransformVector(offset*rest);
@@ -347,7 +347,7 @@ namespace MedusaHorror.Player
         Vector2 lag,velocity;
         Quaternion lastLook;
         bool tracking;
-        float stepClock,walkWeight,breathClock,release;
+        float breathClock,release;
         void FollowLook()
         {
             float dt=Mathf.Min(.05f,Time.deltaTime);
@@ -357,9 +357,6 @@ namespace MedusaHorror.Player
             lag=Vector2.SmoothDamp(lag,Vector2.ClampMagnitude(turn/180f,1),ref velocity,.09f,20,dt);
             lastLook=look; tracking=true;
             breathClock+=dt*1.85f;
-            float speed=controller!=null && controller.isGrounded?Vector3.ProjectOnPlane(controller.velocity,Vector3.up).magnitude:0;
-            walkWeight=Mathf.Lerp(walkWeight,Mathf.Clamp01(speed/3),1-Mathf.Exp(-9*dt));
-            stepClock+=dt*Mathf.Clamp(speed*2.3f,3,12);
         }
         void CacheGrip(Animator animator,Dictionary<Transform,Transform> map,bool right)
         {
