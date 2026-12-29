@@ -35,8 +35,30 @@ namespace MedusaHorror.Core
 
         static void Apply(Scene scene)
         {
+            if (scene.name == AlienGateScene)
+            {
+                // 异星地图只展示轨道模型，未使用素材包的雷达和驾驶系统。
+                foreach (var root in scene.GetRootGameObjects())
+                {
+                    foreach (var radar in root.GetComponentsInChildren<RadarTarget>(true))
+                        radar.enabled = false;
+                    foreach (var ship in root.GetComponentsInChildren<SpaceShipControl>(true))
+                    {
+                        if (ship.name != "W5_UnknownOrbitalContact") continue;
+                        ship.enabled = false;
+                        if (ship.TryGetComponent<SpaceShipInput>(out var input)) input.enabled = false;
+                        if (ship.TryGetComponent<SpaceShipEngine>(out var engine)) engine.enabled = false;
+                        if (ship.TryGetComponent<Rigidbody>(out var body)) body.isKinematic = true;
+                    }
+                }
+            }
             CampaignRoute.Apply(scene);
             var controlledPlayer=Object.FindObjectOfType<ThirdPersonController>();
+            if (controlledPlayer && !CheckpointSystem.Restoring && controlledPlayer.gameObject.scene == scene)
+            {
+                if (scene.name == CampaignRoute.City) controlledPlayer.SetYaw(275f);
+                if (scene.name == NeonStreetScene) controlledPlayer.SetYaw(285f);
+            }
             if(controlledPlayer!=null&&controlledPlayer.GetComponent<PlayerInteractor>()==null)controlledPlayer.gameObject.AddComponent<PlayerInteractor>();
             if(controlledPlayer!=null&&controlledPlayer.GetComponent<PlayerSurvival>()==null)controlledPlayer.gameObject.AddComponent<PlayerSurvival>();
             if(controlledPlayer!=null){DeathRecovery.SetEntry(controlledPlayer.transform.position);DeathRecovery.SpawnBags();}
@@ -97,7 +119,7 @@ namespace MedusaHorror.Core
                 // 一进关就面向传送门，避免出生时背对关卡纵深
                 var pc = Object.FindObjectOfType<MedusaHorror.Player.ThirdPersonController>(true);
                 var po = Object.FindObjectOfType<ExitPortal>(true);
-                if (pc != null && po != null)
+                if (scene.name != NeonStreetScene && !CheckpointSystem.Restoring && pc != null && po != null)
                 {
                     Vector3 d = po.transform.position - pc.transform.position;
                     d.y = 0f;
@@ -193,7 +215,7 @@ namespace MedusaHorror.Core
                 l = exist.GetComponent<Light>();
                 if (l == null) return;
             }
-            l.intensity = 0.85f;
+            l.intensity = SceneManager.GetActiveScene().name == CampaignRoute.City ? 0.25f : 0.85f;
 
             // 室内关卡环境光普遍偏低，角色和地面都糊成一片黑，顺手抬一点
             if (RenderSettings.ambientIntensity < 0.65f)

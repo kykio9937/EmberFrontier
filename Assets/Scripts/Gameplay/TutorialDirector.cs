@@ -77,13 +77,14 @@ namespace MedusaHorror.Gameplay
             _playing = true;
             _step = 0;
             _stepTimer = 0f;
-            SetVisible(true);
             if (_routine != null) StopCoroutine(_routine);
             _routine = StartCoroutine(RunTips());
         }
 
         IEnumerator RunTips()
         {
+            while (StoryBanner.ShowingLocation || SceneLoader.IsLoading) yield return null;
+            SetVisible(true);
             for (int i = 0; i < Tips.Length; i++)
             {
                 _step = i;

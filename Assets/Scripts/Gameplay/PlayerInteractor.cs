@@ -146,7 +146,11 @@ namespace MedusaHorror.Gameplay
                 // 公寓里床沿、收纳箱和接驳机距离很近，优先响应正前方的物件。
                 if (gameObject.scene.name == "W4_NeonStreet" && (d is HousePurchase || d is ResidenceLift || c.GetComponentInParent<HouseBuildMode>()) && to.sqrMagnitude > .01f)
                     dist += 1.6f * (1f - Vector3.Dot(fwd, to.normalized));
-                if((d is HousePurchase || d is ResidenceLights) && Vector3.Dot(fwd,to.normalized)>.94f)return d;
+                if (d is NpcQuestGiver tenant && tenant.def.id == "w4_home_light" &&
+                    to.sqrMagnitude < 4f && Vector3.Dot(fwd, to.normalized) > .9f)
+                    return tenant;
+                if ((d is HousePurchase || d is ResidenceLights) && Vector3.Dot(fwd, to.normalized) > .94f)
+                    dist -= reach;
                 if (dist < bestDist) { bestDist = dist; best = d; }
             }
             return best;

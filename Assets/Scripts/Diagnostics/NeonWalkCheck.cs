@@ -411,6 +411,8 @@ public sealed class NeonWalkCheck:MonoBehaviour
                 Test(false,"无法到达 "+spot);continue;
             }
             Place(nav.position,jumps==1?-90:spot.z< -100?180:0);yield return new WaitForSeconds(.38f);
+            float settleUntil = Time.realtimeSinceStartup + 1f;
+            while (!cc.isGrounded && Time.realtimeSinceStartup < settleUntil) yield return null;
             CaptureView("Street"+jumps);
             var before=hero.transform.position;float top=before.y;
             InputReader.debugJumpPulse=true;

@@ -92,7 +92,9 @@ namespace MedusaHorror.Gameplay
         {
             if (!stationsCreated) { CreateRepairStations(); stationsCreated = true; }
             impact=Mathf.MoveTowards(impact,0,Time.deltaTime*2);if(shieldMaterial!=null)shieldMaterial.SetFloat("_Impact",impact);
-            var d=SaveSystem.Data;if(Preparing&&!MedusaHorror.Player.InputReader.blocked)
+            var d = SaveSystem.Data;
+            // 背包、交互提示和鼠标焦点不应冻结备战。暂停仍由游戏时间控制。
+            if (Preparing && !SceneLoader.IsLoading && !CheckpointSystem.Restoring && Time.timeScale > 0f)
             {
                 if(!announced){announced=true;StoryBanner.Show("紧急召回","通讯塔侦测到怪物集结。请补充物资并前往北城门。",12);}
                 timer=Mathf.Max(0,timer-Time.deltaTime);
@@ -130,7 +132,7 @@ namespace MedusaHorror.Gameplay
         }
         public void Begin()
         {
-            if(SaveSystem.Data.fortressOutcome!=0||!SaveSystem.Data.siegePreparing)return;SaveSystem.Data.siegePreparing=false;SaveSystem.Data.fortressOutcome=1;SaveSystem.Data.siegeStartShield=shieldMaximum+(TrailSite.Ready(3)?shieldMaximum/5:0);SaveSystem.Data.fortressShield=ShieldCapacity;SaveSystem.Data.fortressWave=0;timer=1;SaveSystem.Save();
+            if(SaveSystem.Data.fortressOutcome!=0||!SaveSystem.Data.siegePreparing)return;SaveSystem.Data.siegePreparing=false;SaveSystem.Data.siegeSeconds=0;SaveSystem.Data.fortressOutcome=1;SaveSystem.Data.siegeStartShield=shieldMaximum+(TrailSite.Ready(3)?shieldMaximum/5:0);SaveSystem.Data.fortressShield=ShieldCapacity;SaveSystem.Data.fortressWave=0;timer=1;SaveSystem.Save();
         }
         public void Prepare(){if(!CanPrepare)return;SaveSystem.Data.siegePreparing=true;timer=TrailSite.Ready(1)?90:60;SaveSystem.Data.siegeSeconds=timer;SaveSystem.Save();StoryBanner.Show("战前准备","先检查外围设施并补充弹药，倒计时结束后北门接敌。",8);}
         void SpawnWave(int wave)

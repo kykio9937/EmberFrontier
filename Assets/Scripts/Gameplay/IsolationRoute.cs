@@ -199,7 +199,7 @@ public class IsolationRoute:MonoBehaviour{
          var panel=new GameObject("Route",typeof(RectTransform),typeof(Image)).GetComponent<RectTransform>();
          panel.SetParent(canvas.transform,false);
          panel.anchorMin=panel.anchorMax=new Vector2(.5f,1);
-         panel.anchoredPosition=new Vector2(0,-64);
+         panel.anchoredPosition=new Vector2(0,-258);
          panel.sizeDelta=new Vector2(600,48);
          panel.GetComponent<Image>().color=MenuTheme.Hud;
          panel.GetComponent<Image>().raycastTarget=false;

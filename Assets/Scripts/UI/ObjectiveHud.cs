@@ -223,6 +223,12 @@ namespace MedusaHorror.UI
 
         void Update()
         {
+            if (StoryBanner.ShowingLocation || MedusaHorror.Gameplay.TutorialDirector.Playing)
+            {
+                if (_visibleUntil > Time.unscaledTime) _visibleUntil += Time.unscaledDeltaTime;
+                _group.alpha = 0f;
+                return;
+            }
             if(MedusaHorror.Player.InputReader.blocked || MedusaHorror.Core.SceneLoader.IsLoading){_group.alpha=0;return;}
             if(_visibleUntil>Time.unscaledTime)_group.alpha=1;
             if (_visibleUntil > 0 && Time.unscaledTime > _visibleUntil)

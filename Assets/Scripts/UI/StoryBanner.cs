@@ -7,6 +7,7 @@ namespace MedusaHorror.UI
     public class StoryBanner : MonoBehaviour
     {
         static StoryBanner _instance;
+        public static bool ShowingLocation => _instance && _instance._location.remaining > 0f;
         Notice _location, _event;
         string _scene;
         readonly Queue<Message> _pending = new Queue<Message>();

@@ -52,7 +52,7 @@ public class ChapterSmoke : MonoBehaviour
         Debug.Log("[Battle] preparing="+seconds);
         float deadline=Time.realtimeSinceStartup+seconds+20;
         while(s.Preparing && Time.realtimeSinceStartup<deadline)yield return null;
-        if(!s.Fighting || d.siegeSeconds>0){Debug.LogError("[Battle] 备战未正常结束");yield break;}
+        if(!s.Fighting || d.siegeSeconds>0){Debug.LogError($"[Battle] 备战未正常结束 remaining={d.siegeSeconds} scale={Time.timeScale} focus={Application.isFocused} blocked={MedusaHorror.Player.InputReader.blocked}");yield break;}
         for(int w=0;w<3;w++)
         {
             float until=Time.realtimeSinceStartup+35;

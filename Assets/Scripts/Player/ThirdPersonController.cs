@@ -73,7 +73,8 @@ namespace MedusaHorror.Player
         float _animSpeed;
         float _animSpeedVelocity;
         float _movementSpeedScale = 1f;
-        float _lastGroundedTime;
+        float _lastGroundedTime = float.NegativeInfinity;
+        float _jumpUntil = float.NegativeInfinity;
 
         bool _hasSpeedParam;
         bool _hasGroundedParam;
@@ -130,6 +131,7 @@ namespace MedusaHorror.Player
         public void ResetVerticalMotion()
         {
             _verticalVelocity = 0f;
+            _jumpUntil = _lastGroundedTime = float.NegativeInfinity;
             _airJumpsUsed = 0;
             _planarSpeed = 0f;
         }
@@ -191,12 +193,14 @@ namespace MedusaHorror.Player
             if (grounded && _verticalVelocity < 0f) _verticalVelocity = groundStickVelocity;
 
             bool canJump = grounded || (coyoteTime > 0f && Time.time - _lastGroundedTime <= coyoteTime);
-            if (input.JumpPressed)
+            if (input.JumpPressed) _jumpUntil = Time.time + .12f;
+            if (Time.time <= _jumpUntil && !InputReader.blocked)
             {
                 // 义体「神经反射插件」解锁空中二段跳，每次离地只给一次
                 bool airJump = !canJump && _airJumpsUsed < 1 && MedusaHorror.Core.SaveSystem.Data.doubleJump;
                 if (canJump || airJump)
                 {
+                    _jumpUntil = _lastGroundedTime = float.NegativeInfinity;
                     if (airJump) _airJumpsUsed++;
                     _verticalVelocity = Mathf.Sqrt(2f * jumpHeight * Mathf.Abs(gravity));
                     if (_hasJumpParam && _anim != null) _anim.SetTrigger(jumpParam);
