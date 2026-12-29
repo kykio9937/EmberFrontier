@@ -124,12 +124,23 @@ public sealed class NeonWalkCheck:MonoBehaviour
     // 后台运行时系统窗口可能没有交换缓冲区。直接从游戏相机读回街景，不包含 Overlay HUD。
     void CaptureView(string label)
     {
-        if(!System.Environment.GetCommandLineArgs().Contains("-cityPhotos"))return;
+        if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null || !System.Environment.GetCommandLineArgs().Contains("-cityPhotos"))return;
         var cam=Camera.main;
         if(!cam||!cam.enabled){Test(false,"主相机不可用");return;}
-        string folder=System.IO.Path.Combine(Application.dataPath,"..","CityViews");
+        string folder=System.IO.Path.Combine(Application.dataPath,"..","..","SkyWork","CityViews");
         System.IO.Directory.CreateDirectory(folder);
         var old=RenderTexture.active;
+        var map=LevelMinimap.Instance;
+        if(map && map.MapCamera.targetTexture){
+            Debug.Log("ROUTE "+label+" "+map.RouteLabel);
+            var surface=map.MapCamera.targetTexture;
+            RenderTexture.active=surface;
+            var shot=new Texture2D(surface.width,surface.height,TextureFormat.RGB24,false);
+            shot.ReadPixels(new Rect(0,0,surface.width,surface.height),0,0);
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder,"Map"+label+".png"),shot.EncodeToPNG());
+            Destroy(shot);RenderTexture.active=old;
+            Debug.Log("MAP "+label+" "+map.PositionText+" "+map.IconReport());
+        }
         var target=cam.targetTexture;
         var rt=RenderTexture.GetTemporary(960,540,24);
         var tex=new Texture2D(960,540,TextureFormat.RGB24,false);
@@ -146,6 +157,17 @@ public sealed class NeonWalkCheck:MonoBehaviour
             RenderTexture.ReleaseTemporary(rt);
             Destroy(tex);
         }
+    }
+    IEnumerator LiftRide(bool up)
+    {
+        hero.SetYaw(up?-90:0);
+        yield return new WaitForSeconds(.45f);
+        CaptureView(up?"Lobby":"Landing");
+        yield return Press();
+        float end=Time.realtimeSinceStartup+6;
+        while(ResidenceLift.Riding && Time.realtimeSinceStartup<end)yield return null;
+        yield return new WaitForSeconds(.5f);
+        Test(!ResidenceLift.Riding && cc.enabled && hero.enabled && (hero.transform.position.y>20)==up,"住宅电梯 "+hero.transform.position);
     }
     IEnumerator Start()
     {
@@ -168,6 +190,18 @@ public sealed class NeonWalkCheck:MonoBehaviour
         InputReader.debugOverrideEnabled=true;
         SaveSystem.Data.coins=4000;
         var city=NeonExperience.Instance;
+        var house=FindObjectOfType<HousePurchase>();
+        foreach(var pt in city.Points){
+            var path=new NavMeshPath();
+            var approach=pt.transform.position+(pt.id==0||pt.id==4?Vector3.right:pt.id==1||pt.id==3?Vector3.forward:Vector3.back)*1.55f;
+            Test(NavMesh.CalculatePath(At(-20,-62),approach,-1,path)&&path.status==NavMeshPathStatus.PathComplete,pt.label+" 操作位 "+approach);
+        }
+        bool local=System.Environment.GetCommandLineArgs().Contains("-loftOnly");
+        if(local){
+            Place(At(-20,-62),0);yield return new WaitForSeconds(.85f);CaptureView("StreetRoute");
+        }
+        if(local){SaveSystem.Data.neonScavengeMask|=28;Place(At(-30,-56),-90);yield return new WaitForSeconds(.6f);}
+        else {
         Test(FindObjectsOfType<CrowdWalker>().Count(w=>w.HasRoute)==8,"八位行人路径");
         Test(city.Points.Count==9&&FindObjectsOfType<CityResident>().Length==2,"九处探索点和两位可交谈居民 "+city.Points.Count+"/"+FindObjectsOfType<CityResident>().Length);
         foreach(var shop in FindObjectsOfType<ShopPoint>()){
@@ -195,7 +229,6 @@ public sealed class NeonWalkCheck:MonoBehaviour
             Test(!point.HasSupply, "走到补给点并按 F · " + point.label);
         }
         InputReader.debugRun = false;
-        var house=FindObjectOfType<HousePurchase>();
         Test(NeonExperience.ExplorationDone && SaveSystem.Data.neonHousingGrantReceived
             && Wallet.Coins == grantBalance + NeonExperience.HousingGrant && city.MainTarget == house.transform,
             "三处探索后置业补助到账，目标切到 7B");
@@ -205,15 +238,38 @@ public sealed class NeonWalkCheck:MonoBehaviour
         yield return WalkTo(At(-20,-62));
         InputReader.debugRun = false;
         yield return WalkTo(At(-28,-56.45f));
-        yield return Step(At(-28,-56.45f));
-        hero.SetYaw(-90);yield return new WaitForSeconds(.35f);yield return Press();
-        Test(!house.door.Locked && NeonExperience.MainComplete && city.MainTarget == null,
-            "购买公寓，W4 主线完成");
-        yield return Step(At(-28,-58));hero.SetYaw(-90);yield return new WaitForSeconds(.35f);yield return Press();
+        }
+        CaptureView("PurchaseRoute");
+        yield return Step(At(-34.45f,-57.5f));
+        hero.SetYaw(-90);yield return new WaitForSeconds(.4f);yield return Press();
+        Test(!ResidenceLift.Riding && house.door.Locked && house.CanInteract,"未购房拒绝上楼");
+        yield return Step(At(-34.4f,-55.75f));
+
+        hero.SetYaw(-90);yield return new WaitForSeconds(.4f);yield return Press();
+
+        Test(!house.door.Locked && NeonExperience.MainComplete && city.MainTarget == null,"购买公寓，W4 主线完成");
+        yield return Step(At(-34.55f,-57.67f));
+        yield return LiftRide(true);
+        if(hero.transform.position.y<20){Finish(2);yield break;}
+        hero.SetYaw(-90);yield return new WaitForSeconds(.4f);CaptureView("Entry");yield return Press();
         Test(house.door.IsOpen,"开门");
-        yield return Step(At(-31.2f,-58));yield return Step(At(-32.95f,-58));
-        hero.SetYaw(-90);yield return new WaitForSeconds(.4f);
-        CaptureView("House");
+        yield return Step(At(-31,-53.76f,22));
+        hero.SetYaw(130);yield return new WaitForSeconds(.35f);yield return Press();
+        Test(!house.door.IsOpen,"7B 关门");
+        var lights=FindObjectOfType<ResidenceLights>();
+        bool beforeLight=lights && lights.CanInteract && lights.lights[0].enabled;
+        hero.SetYaw(135);yield return new WaitForSeconds(.35f);yield return Press();
+        Test(lights && lights.CanInteract && lights.lights[0].enabled!=beforeLight,"7B 玄关灯控");
+        if(lights && lights.CanInteract && lights.lights[0].enabled!=beforeLight)yield return Press();
+        if(!house.door.IsOpen){
+            hero.SetYaw(90);yield return new WaitForSeconds(.35f);yield return Press();
+        }
+        yield return Step(At(-32.8f,-53.76f,22));
+        hero.SetYaw(160);yield return new WaitForSeconds(.4f);CaptureView("House");
+        yield return Step(At(-28.99f,-53.76f,22));
+        hero.SetYaw(180);yield return new WaitForSeconds(.4f);CaptureView("Hall");
+        yield return Step(At(-29.23f,-60.3f,22));
+        hero.SetYaw(90);yield return new WaitForSeconds(.4f);
         var travel=FindObjectOfType<FastTravelPoint>();
         yield return Press();
         Test(travel&&travel.IsOpen&&travel.TargetCount>0,"公寓接驳终端");
@@ -247,6 +303,7 @@ public sealed class NeonWalkCheck:MonoBehaviour
         }
         if (tenant)
         {
+            yield return Step(At(-29.32f,-55.12f,22));
             yield return FaceTenant(tenant);
             yield return Press();
             Test(DialogueSystem.IsOpen,"7B 走近租客按 F 对话");
@@ -261,6 +318,7 @@ public sealed class NeonWalkCheck:MonoBehaviour
                 yield return Step(hero.transform.position + delta.normalized * Mathf.Max(0, delta.magnitude - 1.2f));
             }
             Test(QuestSystem.Ready(tenant.def.id), "7B 零件在接单前后拾取均可计入");
+            yield return Step(At(-29.32f,-55.12f,22));
             yield return FaceTenant(tenant);
             int cash = Wallet.Coins;
             yield return Press();
@@ -270,8 +328,17 @@ public sealed class NeonWalkCheck:MonoBehaviour
         }
         if (bed)
         {
+            yield return Step(At(-29.1f,-53.76f,22));
+            yield return Step(At(-31.1f,-53.76f,22));
+            yield return Step(At(-31.1f,-58,22));
+            CaptureView("Steps");
+            hero.SetYaw(190);yield return new WaitForSeconds(.35f);yield return Press();
+            yield return new WaitForSeconds(3.6f);
+            Test(hero.transform.position.y>24.5f,"旋梯到卧室 "+hero.transform.position);
+            yield return Step(At(-32.93f,-61.24f,24.93f));
+            hero.SetYaw(-90);yield return new WaitForSeconds(.4f);CaptureView("Bed");
             var savedPosition = hero.transform.position;
-            bed.Interact();
+            yield return Press();
             if (TestApartmentCheckpoint())
             {
                 yield return new WaitForSecondsRealtime(2);
@@ -283,19 +350,27 @@ public sealed class NeonWalkCheck:MonoBehaviour
                 Test(Vector3.Distance(hero.transform.position,savedPosition)<.65f && house && !house.door.Locked
                     && SaveSystem.Data.furniture.Contains("sofa") && SaveSystem.Data.furniture.Contains("shelf"),
                     "7B 原位读档，购房和家具记录保留");
+                yield return Step(At(-32.93f,-60.34f,24.93f));
+                hero.SetYaw(60);yield return new WaitForSeconds(.35f);yield return Press();
+                yield return new WaitForSeconds(3.6f);
+                Test(hero.transform.position.y<23,"旋梯回客厅 "+hero.transform.position);
+                yield return Step(At(-31.1f,-53.76f,22));
                 if (house && !house.door.IsOpen)
                 {
-                    yield return Step(At(-29.8f,-58,1.13f));
+
                     hero.SetYaw(90);
                     yield return Press();
                     Test(house.door.IsOpen,"7B 读档后可从室内开门");
                 }
             }
         }
-        yield return Step(At(-28,-58));
+        yield return Step(At(-29,-53.76f,22));
+        yield return LiftRide(false);
+        yield return Step(At(-28,-56.45f));
         foreach (var point in new[]{At(-28,-56.45f),At(-20,-62),At(0,-87),At(0,-103),At(0,-132)}) yield return WalkTo(point);
         yield return WalkTo(At(0,-151));
         Test(Vector3.Distance(hero.transform.position,At(0,-151))<1,"7B 到南港连续步行，无重定位");
+        if (local){Debug.Log("[City] DONE loft failures="+failures);Finish(failures);yield break;}
         if (System.Environment.GetCommandLineArgs().Contains("-cityMainOnly"))
         {
             Test(NeonExperience.MainComplete && SaveSystem.Data.neonHousingGrantReceived

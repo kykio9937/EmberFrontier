@@ -49,11 +49,12 @@ namespace MedusaHorror.UI
                     Add("北侧站台", new Vector3(0, 2, 23), new Vector3(8.5f, 6, 22)); break;
                 case "W4_NeonStreet":
                     SceneName = "霓虹街区";
-                    Add("南港航站楼 · 升降舱",new Vector3(0,10,-158),new Vector3(8,23,7),12);
+                    Add("南港航站楼 · 升降舱",new Vector3(0,10,-153.6f),new Vector3(6,23,6),12);
                     Add("南港航站楼 · 到达厅",new Vector3(-5,5,-145),new Vector3(44,10,36),8);
                     Add("南港航站楼 · 空轨站台",new Vector3(4,21,-154),new Vector3(64,10,26),8);
                     Add("南港大道",new Vector3(0,2,-103),new Vector3(10,6,48),4);
-                    Add("霓虹公寓 7B", new Vector3(-32, 2, -58), new Vector3(5.5f, 4, 7), 20);
+                    Add("霓虹公寓 7B", new Vector3(-31.68f, 24.7f, -58), new Vector3(7.6f, 5.6f, 11), 20);
+                    Add("整备街 · 住宅电梯", new Vector3(-34, 2, -57), new Vector3(4,4,4), 20);
                     Add("西市 · 配送街",new Vector3(-78,2,-31),new Vector3(54,9,20),4);
                     Add("北环 · 医护站",new Vector3(-40,2,48),new Vector3(42,9,26),4);
                     Add("东码头 · 仓储区",new Vector3(54,2,16),new Vector3(38,9,40),4);
@@ -131,11 +132,14 @@ namespace MedusaHorror.UI
             if(_scene=="W4_NeonStreet")
             {
                 if(SkyportLift.Active)return SkyportLift.Active.upper?"下行中":"上行中";
+                if(InResidence(position))return position.y>=24.5f?"7B 夹层":"七层 7B";
                 if(OnPlatform(position))return "02 空轨层";
                 if(position.z<=-127 && position.z>=-163 && position.x>=-27 && position.x<=17)return "01 到达层";
             }
             return _scene == "W3_Subway" ? "地下站台" : "地面";
         }
+        public static bool InResidence(Vector3 p) =>
+            p.y>=21.8f && p.y<28 && p.x>=-35.6f && p.x<=-27.8f && p.z>=-63.6f && p.z<=-52.4f;
         public static bool OnPlatform(Vector3 p) =>
             p.y>=16 && p.x>=-28 && p.x<=36 && p.z>=-166 && p.z<=-140;
         public static string Heading(float yaw)

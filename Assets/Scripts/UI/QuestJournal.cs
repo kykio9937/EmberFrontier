@@ -94,7 +94,7 @@ namespace MedusaHorror.UI
                         (d.neonContractClaimed?"\n\n调查进展 · 追踪异星线路。":"\n\n可选调查 · 去霓虹联络台核实录音。")+StationQuestCatalog.Journal();
                 case "W4_NeonStreet":
                     string task=NeonExperience.Instance!=null?NeonExperience.Instance.CurrentObjective():"前往街区联络台了解委托。";
-                    return "霓虹街区 · 安家\n\n"+NeonExperience.MainObjective+"\n\n走访西市、北环和东码头可领 800 信用点置业补助。7B 位于整备街西侧一层。\n\n沿南港大道进入航站楼，按 F 乘电梯到空轨站。中转站接驳免费，堡垒和异星线单程 200。\n\n"+
+                    return "霓虹街区 · 安家\n\n"+NeonExperience.MainObjective+"\n\n走访西市、北环和东码头可领 800 信用点置业补助。在整备街西侧一楼终端购房，乘住宅电梯到七层 7B。\n\n沿南港大道进入航站楼，按 F 乘电梯到空轨站。中转站接驳免费，堡垒和异星线单程 200。\n\n"+
                         (d.neonContractClaimed?"已交付 · 供电恢复。信号来自异星线路，回车站后可搭乘异星线。":!d.neonContractAccepted?"可选委托 · 到街区联络台调查反复响起的求援信号。":"可选委托 · "+task+
                         "\n西侧供电记录 "+((d.neonRelayMask&1)!=0?"已读取":"待调查")+"  /  北侧信号记录 "+((d.neonRelayMask&2)!=0?"已读取":"待调查"));
                 case "W5_AlienGate":
