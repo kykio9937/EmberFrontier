@@ -204,7 +204,7 @@ namespace MedusaHorror.Gameplay
             _body.font = MedusaHorror.UI.CjkFont.Get();
             _body.fontSize = 26;
             _body.alignment = TextAnchor.MiddleLeft;
-            _body.color = new Color(0.92f, 0.96f, 1f);
+            _body.color = MedusaHorror.UI.MenuTheme.Paper;
             _body.lineSpacing = 1.4f;
             _body.horizontalOverflow = HorizontalWrapMode.Wrap;
             _body.verticalOverflow = VerticalWrapMode.Overflow;

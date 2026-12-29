@@ -11,7 +11,7 @@ namespace MedusaHorror.UI
             foreach(var p in FindObjectsOfType<WorldTravelPoint>())if(p.trainingHub)target=p.transform;
             if(target==null){Destroy(gameObject);return;}
             var canvas=new GameObject("TrainingGuideCanvas",typeof(Canvas),typeof(CanvasScaler));canvas.transform.SetParent(transform,false);canvas.GetComponent<Canvas>().renderMode=RenderMode.ScreenSpaceOverlay;canvas.GetComponent<Canvas>().sortingOrder=119;var scaler=canvas.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1920,1080);
-            label=W2ChoicePanel.Label(canvas.transform,"",Vector2.zero,new Vector2(300,60),21);label.alignment=TextAnchor.MiddleCenter;label.color=new Color(.4f,1,1);
+            label=W2ChoicePanel.Label(canvas.transform,"",Vector2.zero,new Vector2(300,60),21);label.alignment=TextAnchor.MiddleCenter;label.color=MenuTheme.Ember;
         }
         void LateUpdate()
         {

@@ -31,13 +31,13 @@ namespace MedusaHorror.UI
             {
                 var canvas=W2ChoicePanel.Canvas(transform,"JournalCanvas");panel=canvas.gameObject;
                 var go=new GameObject("Journal",typeof(RectTransform),typeof(Image));go.transform.SetParent(canvas,false);var rt=go.GetComponent<RectTransform>();rt.sizeDelta=new Vector2(1000,820);
-                W2ChoicePanel.Label(rt,"荒原行记 · 任务",new Vector2(0,355),new Vector2(900,60),34);
+                W2ChoicePanel.Label(rt,"任务日志",new Vector2(0,355),new Vector2(900,60),34);
                 var scrollGo=new GameObject("Scroll",typeof(RectTransform),typeof(ScrollRect));scrollGo.transform.SetParent(rt,false);var sr=scrollGo.GetComponent<RectTransform>();sr.sizeDelta=new Vector2(900,600);
-                var viewport=new GameObject("Viewport",typeof(RectTransform),typeof(Image),typeof(Mask));viewport.transform.SetParent(sr,false);var vr=viewport.GetComponent<RectTransform>();vr.anchorMin=Vector2.zero;vr.anchorMax=Vector2.one;vr.offsetMin=vr.offsetMax=Vector2.zero;viewport.GetComponent<Image>().color=new Color(.02f,.04f,.05f,.8f);viewport.GetComponent<Mask>().showMaskGraphic=true;
+                var viewport=new GameObject("Viewport",typeof(RectTransform),typeof(Image),typeof(Mask));viewport.transform.SetParent(sr,false);var vr=viewport.GetComponent<RectTransform>();vr.anchorMin=Vector2.zero;vr.anchorMax=Vector2.one;vr.offsetMin=vr.offsetMax=Vector2.zero;viewport.GetComponent<Image>().color=MenuTheme.Hud;viewport.GetComponent<Mask>().showMaskGraphic=true;
                 body=W2ChoicePanel.Label(vr,"",Vector2.zero,new Vector2(850,600),23);var br=body.rectTransform;br.anchorMin=br.anchorMax=new Vector2(.5f,1);br.pivot=new Vector2(.5f,1);body.alignment=TextAnchor.UpperLeft;
                 var fit=body.gameObject.AddComponent<ContentSizeFitter>();fit.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
                 var scroll=scrollGo.GetComponent<ScrollRect>();scroll.viewport=vr;scroll.content=br;scroll.horizontal=false;scroll.movementType=ScrollRect.MovementType.Clamped;
-                W2ChoicePanel.Choice(rt,"连接星门 · 查看结局",new Vector2(330,-355),new Vector2(300,55),ReviewGate);
+                W2ChoicePanel.Choice(rt,"连接星门 · 查看结局",new Vector2(305,-350),new Vector2(300,55),ReviewGate);
                 endingAction=rt.GetChild(rt.childCount-1).gameObject;
                 W2ChoicePanel.Choice(rt,"关闭 · I / Esc",new Vector2(0,-355),new Vector2(300,55),Close);MenuTheme.Apply(rt);
             }

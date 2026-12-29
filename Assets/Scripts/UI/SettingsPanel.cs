@@ -185,10 +185,10 @@ namespace MedusaHorror.UI
             title.fontStyle = FontStyle.Bold;
             title.color = new Color(0.94f, 0.90f, 0.84f, 1f);
 
-            _master = MakeSlider(cardRt, font, "主音量", 190f, 0f, 1f, 0.8f, out _masterVal, OnMasterChanged);
-            _music = MakeSlider(cardRt, font, "音乐", 110f, 0f, 1f, 0.7f, out _musicVal, OnMusicChanged);
-            _sfx = MakeSlider(cardRt, font, "音效", 30f, 0f, 1f, 0.9f, out _sfxVal, OnSfxChanged);
-            _sens = MakeSlider(cardRt, font, "鼠标灵敏度", -50f, 0.3f, 2.5f, 1f, out _sensVal, OnSensChanged);
+            _master = MakeSlider(cardRt, font, "主音量", 164f, 0f, 1f, 0.8f, out _masterVal, OnMasterChanged);
+            _music = MakeSlider(cardRt, font, "音乐", 92f, 0f, 1f, 0.7f, out _musicVal, OnMusicChanged);
+            _sfx = MakeSlider(cardRt, font, "音效", 20f, 0f, 1f, 0.9f, out _sfxVal, OnSfxChanged);
+            _sens = MakeSlider(cardRt, font, "鼠标灵敏度", -52f, 0.3f, 2.5f, 1f, out _sensVal, OnSensChanged);
 
             // 全屏切换
             var fsBtn = MakeButton(cardRt, font, "全屏", new Vector2(-200f, -150f), new Vector2(220f, 56f),
@@ -202,7 +202,8 @@ namespace MedusaHorror.UI
 
             var tip = NewText("SettingsTip", cardRt, font, 20, new Vector2(0f, -222f), new Vector2(660f, 30f));
             tip.text = "设置会自动保存，下次启动继续生效";
-            tip.color = new Color(0.66f, 0.63f, 0.60f, 0.9f);
+            tip.color = MenuTheme.Secondary;
+            MenuTheme.Apply(cardRt);
         }
 
         Slider MakeSlider(Transform parent, Font font, string label, float y, float min, float max, float value,
@@ -246,7 +247,7 @@ namespace MedusaHorror.UI
             fill.offsetMin = Vector2.zero;
             fill.offsetMax = Vector2.zero;
             var fillImg = fill.gameObject.AddComponent<Image>();
-            fillImg.color = new Color(0.72f, 0.46f, 0.26f, 1f);
+            fillImg.color = MenuTheme.Ember;
 
             var handleArea = NewRect("HandleArea", sliderRt);
             handleArea.anchorMin = new Vector2(0f, 0f);
@@ -254,7 +255,7 @@ namespace MedusaHorror.UI
             handleArea.offsetMin = new Vector2(6f, -8f);
             handleArea.offsetMax = new Vector2(-6f, 8f);
             var handle = NewRect("Handle", handleArea);
-            handle.sizeDelta = new Vector2(18f, 26f);
+            handle.sizeDelta = new Vector2(8f, 28f);
             var handleImg = handle.gameObject.AddComponent<Image>();
             handleImg.color = new Color(0.95f, 0.90f, 0.84f, 1f);
 

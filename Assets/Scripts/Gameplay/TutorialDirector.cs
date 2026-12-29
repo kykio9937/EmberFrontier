@@ -154,7 +154,8 @@ namespace MedusaHorror.Gameplay
             prt.sizeDelta = new Vector2(1020f, 108f);
             prt.anchoredPosition = new Vector2(0f, -120f);
             var bg = panel.AddComponent<Image>();
-            bg.color = new Color(0.04f, 0.05f, 0.07f, 0.86f);
+            bg.color = MenuTheme.Hud;
+            UiSkin.Apply(bg.rectTransform);
             bg.raycastTarget = false;
 
             var bar = new GameObject("Bar", typeof(RectTransform));
@@ -165,7 +166,7 @@ namespace MedusaHorror.Gameplay
             brt.pivot = new Vector2(0.5f, 0f);
             brt.sizeDelta = new Vector2(0f, 3f);
             var bimg = bar.AddComponent<Image>();
-            bimg.color = new Color(0.32f, 0.92f, 1f);
+            bimg.color = MenuTheme.Ember;
             bimg.raycastTarget = false;
 
             var txtGo = new GameObject("Text", typeof(RectTransform));
@@ -179,7 +180,7 @@ namespace MedusaHorror.Gameplay
             _text.font = CjkFont.Get();
             _text.fontSize = 26;
             _text.alignment = TextAnchor.MiddleCenter;
-            _text.color = new Color(0.95f, 0.96f, 1f);
+            _text.color = MenuTheme.Paper;
             _text.raycastTarget = false;
             _text.horizontalOverflow = HorizontalWrapMode.Overflow;
 
@@ -195,7 +196,7 @@ namespace MedusaHorror.Gameplay
             _indexText.font = CjkFont.Get();
             _indexText.fontSize = 17;
             _indexText.alignment = TextAnchor.MiddleRight;
-            _indexText.color = new Color(0.55f, 0.8f, 1f, 0.85f);
+            _indexText.color = MenuTheme.Secondary;
             _indexText.raycastTarget = false;
         }
     }

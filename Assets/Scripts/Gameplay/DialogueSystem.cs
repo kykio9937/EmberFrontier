@@ -197,7 +197,8 @@ namespace MedusaHorror.Gameplay
             prt.sizeDelta = new Vector2(1180f, 210f);
             prt.anchoredPosition = new Vector2(0f, 56f);
             _panel = panelGo.AddComponent<Image>();
-            _panel.color = new Color(0.04f, 0.05f, 0.07f, 0.92f);
+            _panel.color = MenuTheme.Hud;
+            UiSkin.Apply(_panel.rectTransform);
             _panel.raycastTarget = false;
 
             var barGo = new GameObject("Bar", typeof(RectTransform));
@@ -208,7 +209,7 @@ namespace MedusaHorror.Gameplay
             brt.pivot = new Vector2(0f, 0.5f);
             brt.sizeDelta = new Vector2(5f, 0f);
             var bimg = barGo.AddComponent<Image>();
-            bimg.color = new Color(0.32f, 0.92f, 1f);
+            bimg.color = MenuTheme.Ember;
             bimg.raycastTarget = false;
 
             var spkGo = new GameObject("Speaker", typeof(RectTransform));
@@ -223,7 +224,7 @@ namespace MedusaHorror.Gameplay
             _speakerText.font = CjkFont.Get();
             _speakerText.fontSize = 26;
             _speakerText.alignment = TextAnchor.MiddleLeft;
-            _speakerText.color = new Color(0.32f, 0.92f, 1f);
+            _speakerText.color = MenuTheme.Ember;
             _speakerText.raycastTarget = false;
 
             var bodyGo = new GameObject("Body", typeof(RectTransform));
@@ -237,7 +238,7 @@ namespace MedusaHorror.Gameplay
             _bodyText.font = CjkFont.Get();
             _bodyText.fontSize = 24;
             _bodyText.alignment = TextAnchor.UpperLeft;
-            _bodyText.color = new Color(0.93f, 0.94f, 0.97f);
+            _bodyText.color = MenuTheme.Paper;
             _bodyText.raycastTarget = false;
             _bodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
             _bodyText.verticalOverflow = VerticalWrapMode.Overflow;
@@ -255,7 +256,7 @@ namespace MedusaHorror.Gameplay
             _hintText.font = CjkFont.Get();
             _hintText.fontSize = 20;
             _hintText.alignment = TextAnchor.MiddleRight;
-            _hintText.color = new Color(0.6f, 0.85f, 1f, 0.9f);
+            _hintText.color = MenuTheme.Secondary;
             _hintText.raycastTarget = false;
         }
     }

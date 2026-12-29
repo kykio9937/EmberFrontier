@@ -170,20 +170,24 @@ namespace MedusaHorror.Core
 
             Font font = UI.CjkFont.Get();
 
-            // 赛博关卡用青色霓虹，恐怖关卡保留暗红基调
-            bool neon = sceneName == "W2_Wasteland" || sceneName == "W3_Subway"
-                        || sceneName == "W4_NeonStreet" || sceneName == "W5_AlienGate";
-            Color accent = neon ? new Color(0.32f, 0.92f, 1f, 1f) : new Color(0.72f, 0.14f, 0.13f, 1f);
-            Color edgeLine = neon ? new Color(0.10f, 0.55f, 0.75f, 0.85f) : new Color(0.45f, 0.05f, 0.06f, 0.75f);
-            Color titleColor = neon ? new Color(0.80f, 0.96f, 1f) : new Color(0.88f, 0.86f, 0.82f);
+            var theme = UI.SceneNoticeTheme.For(sceneName);
+            Color accent = UI.MenuTheme.Ember;
+            Color edgeLine = theme.accent;
+            Color titleColor = UI.MenuTheme.Paper;
 
             var bg = Rect("Bg", canvasGo.transform);
             Stretch(bg);
             var bgImg = bg.gameObject.AddComponent<Image>();
             bgImg.color = new Color(0.018f, 0.016f, 0.020f, 1f);
             bgImg.raycastTarget = true;
+            var texture = Rect("SceneMaterial", canvasGo.transform);
+            Stretch(texture);
+            var material = texture.gameObject.AddComponent<Image>();
+            material.sprite = theme.Background;
+            material.color = new Color(1, 1, 1, .14f);
+            material.raycastTarget = false;
 
-            // 上下两道暗红压边，制造恐怖基调
+            // 上下压边使用目的地识别色
             var topLine = Rect("TopLine", canvasGo.transform);
             topLine.anchorMin = new Vector2(0f, 1f);
             topLine.anchorMax = new Vector2(1f, 1f);
@@ -229,9 +233,9 @@ namespace MedusaHorror.Core
             _barFill.fillMethod = Image.FillMethod.Horizontal;
             _barFill.fillAmount = 0f;
 
-            if (neon) UI.UiSkin.Apply(canvasGo.GetComponent<RectTransform>());
+            _barFill.sprite = UI.UiAtlas.Field("Track");
 
-            _pctText = TextRect("Pct", canvasGo.transform, font, 20, new Color(0.62f, 0.60f, 0.58f));
+            _pctText = TextRect("Pct", canvasGo.transform, font, 20, UI.MenuTheme.Ember);
             var prt = _pctText.rectTransform;
             prt.anchorMin = new Vector2(0.5f, 0.5f);
             prt.anchorMax = new Vector2(0.5f, 0.5f);
@@ -240,7 +244,7 @@ namespace MedusaHorror.Core
             _pctText.alignment = TextAnchor.MiddleCenter;
             _pctText.text = "0%";
 
-            _tipText = TextRect("Tip", canvasGo.transform, font, 22, new Color(0.55f, 0.53f, 0.50f));
+            _tipText = TextRect("Tip", canvasGo.transform, font, 22, UI.MenuTheme.Secondary);
             var trt = _tipText.rectTransform;
             trt.anchorMin = new Vector2(0.5f, 0f);
             trt.anchorMax = new Vector2(0.5f, 0f);

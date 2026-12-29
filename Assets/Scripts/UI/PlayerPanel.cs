@@ -316,10 +316,9 @@ namespace MedusaHorror.UI
                 for (int i = 0; i < _tabImgs.Length; i++)
                 {
                     if (_tabImgs[i] == null) continue;
-                    _tabImgs[i].sprite = null;
                     _tabImgs[i].color = i == _page
-                        ? new Color(0.12f, 0.35f, 0.39f, 1f)
-                        : new Color(0.065f, 0.12f, 0.15f, 1f);
+                        ? MenuTheme.Selected
+                        : MenuTheme.Row;
                 }
             }
 
@@ -365,15 +364,15 @@ namespace MedusaHorror.UI
             _dropButton.interactable = selected != null && selected.kind != "任务" && selected.kind != "钥匙";
             _dropLabel.text = selected != null && selected.id == _dropConfirmation ? "确认丢弃 ×1" : "丢弃 ×1";
             for (int f = 0; f < _filterImages.Length; f++)
-                _filterImages[f].color = f == _bagFilter ? new Color(0.12f, 0.48f, 0.55f) : new Color(0.09f, 0.15f, 0.21f);
+                _filterImages[f].color = f == _bagFilter ? MenuTheme.Selected : MenuTheme.Row;
             for (int i = 0; i < SlotCount; i++)
             {
                 int index = _bagPage * SlotCount + i;
                 bool has = index < list.Count;
                 if (_slotIcons[i] != null)
                     _slotIcons[i].color = has
-                        ? new Color(0.09f, 0.18f, 0.21f, 1f)
-                        : new Color(0.055f, 0.09f, 0.11f, 1f);
+                        ? MenuTheme.Row
+                        : new Color(.12f, .115f, .12f);
                 if (_slotTexts[i] != null)
                     _slotTexts[i].text = has ? ((i + 1) + "  [" + list[index].kind + "]\n" + list[index].name + "\n×" + list[index].count) : "";
                 if (_slotHighlights[i] != null)
@@ -607,7 +606,7 @@ namespace MedusaHorror.UI
             var scaler = go.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
             var bg = new GameObject("Bg", typeof(RectTransform));
             bg.transform.SetParent(go.transform, false);
@@ -624,23 +623,24 @@ namespace MedusaHorror.UI
             var shellRt = shell.GetComponent<RectTransform>();shellRt.SetParent(go.transform,false);
             shellRt.anchorMin = new Vector2(0.06f,0.06f);shellRt.anchorMax = new Vector2(0.94f,0.94f);
             shellRt.offsetMin = shellRt.offsetMax = Vector2.zero;
-            shell.GetComponent<Image>().color = new Color(0.035f,0.065f,0.08f,0.99f);
+            shell.GetComponent<Image>().color = MenuTheme.Panel;
             var title=MakeText(shellRt,font,34,TextAnchor.MiddleLeft,new Vector2(0.06f,0.9f),new Vector2(0.06f,0.9f),Vector2.zero,new Vector2(440,60),Color.white);
             title.rectTransform.pivot=new Vector2(0,0.5f);title.text="行动档案 / 随身终端";title.raycastTarget=false;
-            _summary=MakeText(shellRt,font,19,TextAnchor.MiddleRight,new Vector2(0.82f,0.91f),new Vector2(0.82f,0.91f),Vector2.zero,new Vector2(650,44),new Color(0.6f,0.77f,0.8f));_summary.rectTransform.pivot=new Vector2(1,0.5f);_summary.raycastTarget=false;
+            _summary=MakeText(shellRt,font,19,TextAnchor.MiddleRight,new Vector2(0.82f,0.91f),new Vector2(0.82f,0.91f),Vector2.zero,new Vector2(650,44),MenuTheme.Ember);_summary.rectTransform.pivot=new Vector2(1,0.5f);_summary.raycastTarget=false;
             var close=BagButton(shellRt,font,"关闭 ×",new Vector2(0.93f,0.91f),Vector2.zero,new Vector2(125,46));close.name="ClosePanel";close.onClick.AddListener(Close);
             BuildTabs(shellRt, font);
+            BuildArrows(shellRt);
             BuildSurvival(shellRt);
             BuildBagGrid(shellRt, font);
             BuildBagControls(shellRt, font);
             var viewport=new GameObject("ReadingArea",typeof(RectTransform),typeof(Image),typeof(RectMask2D),typeof(ScrollRect));
             _bodyViewport=viewport.GetComponent<RectTransform>();_bodyViewport.SetParent(shellRt,false);
-            viewport.GetComponent<Image>().color=new Color(0.02f,0.035f,0.045f,0.45f);
+            viewport.GetComponent<Image>().color=MenuTheme.Hud;
             _bodyScroll=viewport.GetComponent<ScrollRect>();_bodyScroll.horizontal=false;_bodyScroll.scrollSensitivity=36;
             _bodyScroll.movementType=ScrollRect.MovementType.Clamped;_bodyScroll.viewport=_bodyViewport;
             _body = MakeText(_bodyViewport, font, 23, TextAnchor.UpperLeft,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), Vector2.zero, new Vector2(-38,0),
-                new Color(0.87f, 0.93f, 0.94f));
+                MenuTheme.Paper);
             _bodyRect = _body.rectTransform;
             _bodyRect.pivot=new Vector2(0.5f,1);_bodyRect.anchoredPosition=new Vector2(0,-14);
             _body.gameObject.AddComponent<ContentSizeFitter>().verticalFit=ContentSizeFitter.FitMode.PreferredSize;
@@ -650,10 +650,10 @@ namespace MedusaHorror.UI
 
             _hint = MakeText(shellRt, font, 19, TextAnchor.MiddleCenter,
                 new Vector2(0.5f, 0.065f), new Vector2(0.5f, 0.065f), Vector2.zero, new Vector2(1300f, 44f),
-                new Color(0.62f, 0.70f, 0.80f));
+                MenuTheme.Secondary);
             _hint.raycastTarget=false;
 
-            UiSkin.Apply(shellRt, false);
+            UiSkin.Apply(shellRt);
             go.SetActive(false);
         }
 
@@ -665,8 +665,8 @@ namespace MedusaHorror.UI
             for(int i=0;i<3;i++)
             {
                 float y=1-i*.34f;var label=W2ChoicePanel.Label(_survivalPanel,"",Vector2.zero,new Vector2(420,34),22);label.rectTransform.anchorMin=label.rectTransform.anchorMax=new Vector2(0,y);label.alignment=TextAnchor.MiddleLeft;label.rectTransform.pivot=new Vector2(0,1);_survivalLabels[i]=label;
-                var bg=new GameObject("StatusBar"+i,typeof(RectTransform),typeof(Image));bg.transform.SetParent(_survivalPanel,false);var rt=bg.GetComponent<RectTransform>();rt.anchorMin=new Vector2(.35f,y-.18f);rt.anchorMax=new Vector2(1,y-.03f);rt.offsetMin=rt.offsetMax=Vector2.zero;bg.GetComponent<Image>().color=new Color(.03f,.05f,.07f);bg.GetComponent<Image>().raycastTarget=false;
-                var go=new GameObject("Fill",typeof(RectTransform),typeof(Image));go.transform.SetParent(rt,false);var fr=go.GetComponent<RectTransform>();fr.anchorMin=Vector2.zero;fr.anchorMax=Vector2.one;fr.offsetMin=fr.offsetMax=Vector2.zero;var fill=go.GetComponent<Image>();fill.sprite=null;fill.type=Image.Type.Simple;fill.fillMethod=Image.FillMethod.Horizontal;fill.fillOrigin=0;fill.color=colors[i];fill.raycastTarget=false;_survivalFills[i]=fill;
+                var bg=new GameObject("StatusBar"+i,typeof(RectTransform),typeof(Image));bg.transform.SetParent(_survivalPanel,false);var rt=bg.GetComponent<RectTransform>();rt.anchorMin=new Vector2(.35f,y-.18f);rt.anchorMax=new Vector2(1,y-.03f);rt.offsetMin=rt.offsetMax=Vector2.zero;bg.GetComponent<Image>().color=MenuTheme.Track;bg.GetComponent<Image>().raycastTarget=false;
+                var go=new GameObject("Fill",typeof(RectTransform),typeof(Image));go.transform.SetParent(rt,false);var fr=go.GetComponent<RectTransform>();fr.anchorMin=Vector2.zero;fr.anchorMax=Vector2.one;fr.offsetMin=fr.offsetMax=Vector2.zero;var fill=go.GetComponent<Image>();fill.sprite=UiAtlas.Field("Track");fill.type=Image.Type.Simple;fill.fillMethod=Image.FillMethod.Horizontal;fill.fillOrigin=0;fill.color=colors[i];fill.raycastTarget=false;_survivalFills[i]=fill;
             }
         }
         void RefreshSurvival()
@@ -674,6 +674,8 @@ namespace MedusaHorror.UI
             if(_survivalFills==null)return;var d=SaveSystem.Data;float max=d.wanderer?85:100;float[] values={d.health,d.hunger,d.thirst};string[] names={"生命","饱食","饮水"};
             for(int i=0;i<3;i++){float cap=i==0?max:100;_survivalFills[i].rectTransform.anchorMax=new Vector2(Mathf.Clamp01(values[i]/cap),1);_survivalLabels[i].text=names[i]+"   "+Mathf.CeilToInt(values[i])+" / "+cap;}
         }
+        static readonly string[] TabIcons = { "Heart", "Shield", "Box", "Information", "Chapters" };
+
         void BuildTabs(Transform parent, Font font)
         {
             _tabImgs = new Image[PageNames.Length];
@@ -698,18 +700,26 @@ namespace MedusaHorror.UI
                 int idx = i;
                 var btn = b.AddComponent<Button>();
                 btn.targetGraphic = img;
-                btn.transition = Selectable.Transition.ColorTint;
+                MenuTheme.StyleButton(btn);
+                var icon = new GameObject("TabIcon", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+                icon.rectTransform.SetParent(rt, false);
+                icon.rectTransform.anchoredPosition = new Vector2(-78, 0);
+                icon.rectTransform.sizeDelta = new Vector2(28, 28);
+                icon.sprite = UiAtlas.Field(TabIcons[i]);
+                icon.enabled = icon.sprite != null;
+                icon.color = MenuTheme.Ember;
+                icon.raycastTarget = false;
                 btn.onClick.AddListener(delegate { _page = idx; Refresh(); });
 
                 var t = MakeText(b.transform, font, 25, TextAnchor.MiddleCenter,
                     Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero,
-                    new Color(0.86f, 0.95f, 1f));
+                    MenuTheme.Paper);
                 t.text = PageNames[i];
                 t.raycastTarget = false;
             }
         }
 
-        /// <summary>左右翻页箭头，用素材包的箭头图旋转。</summary>
+        /// <summary>左右翻页箭头，使用 Heat 导航图标。</summary>
         void BuildArrows(Transform parent)
         {
             for (int d = -1; d <= 1; d += 2)
@@ -717,15 +727,14 @@ namespace MedusaHorror.UI
                 var a = new GameObject(d < 0 ? "ArrowLeft" : "ArrowRight", typeof(RectTransform));
                 a.transform.SetParent(parent, false);
                 var rt = a.GetComponent<RectTransform>();
-                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-                rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.anchoredPosition = new Vector2(d * 850f, 0f);
-                rt.sizeDelta = new Vector2(84f, 84f);
-                rt.localRotation = Quaternion.Euler(0f, 0f, d < 0 ? 90f : -90f);
+                rt.anchorMin = rt.anchorMax = new Vector2(d < 0 ? 0 : 1, .5f);
+                rt.anchoredPosition = new Vector2(-d * 42, 0);
+                rt.sizeDelta = new Vector2(42f, 42f);
+
 
                 var img = a.AddComponent<Image>();
-                img.sprite = UiAtlas.Arrow;
-                img.color = new Color(0.75f, 0.93f, 1f, 0.8f);
+                img.sprite = UiAtlas.Field(d < 0 ? "ArrowLeft" : "ArrowRight");
+                img.color = MenuTheme.Ember;
                 img.preserveAspect = true;
 
                 int dir = d;
@@ -773,8 +782,8 @@ namespace MedusaHorror.UI
                     -(row - (rows - 1) * 0.5f) * (ch + gap));
 
                 var bgImg = s.AddComponent<Image>();
-                bgImg.sprite = null;
-                bgImg.color = new Color(0.09f, 0.18f, 0.21f, 1f);
+                bgImg.sprite = UiAtlas.Field("Cell");
+                bgImg.color = MenuTheme.Row;
                 bgImg.preserveAspect = false;
                 bgImg.raycastTarget = true;
                 _slotIcons[i] = bgImg;
@@ -789,14 +798,14 @@ namespace MedusaHorror.UI
                 var hImg = hl.AddComponent<Image>();
                 hImg.sprite = UiAtlas.Indicator;
                 hImg.type = Image.Type.Sliced;
-                hImg.color = new Color(0.32f, 0.92f, 1f, 0.95f);
+                hImg.color = MenuTheme.Ember;
                 hImg.raycastTarget = false;
                 _slotHighlights[i] = hImg;
 
-                AddAssetBorder(s.transform);
+
                 var t = MakeText(s.transform, font, 20, TextAnchor.MiddleCenter,
                     Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-14f, -10f),
-                    new Color(0.94f, 0.98f, 1f));
+                    MenuTheme.Paper);
                 t.text = "";
                 t.raycastTarget = false;
                 _slotTexts[i] = t;
@@ -837,28 +846,13 @@ namespace MedusaHorror.UI
             rt.anchorMin = rt.anchorMax = anchor;
             rt.anchoredPosition = position;
             rt.sizeDelta = size;
-            var background = obj.GetComponent<Image>();
-            background.sprite = null;
-            background.color = new Color(0.09f, 0.22f, 0.29f);
             var button = obj.GetComponent<Button>();
-            button.targetGraphic = background;
-            var colors = button.colors;
-            colors.disabledColor = new Color(0.35f, 0.35f, 0.35f, 0.45f);
-            button.colors = colors;
+            MenuTheme.StyleButton(button);
             var text = MakeText(obj.transform, font, 20, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Color.white);
             text.text = label;
             text.raycastTarget = false;
-            AddAssetBorder(obj.transform);
-            return button;
-        }
 
-        static void AddAssetBorder(Transform parent)
-        {
-            var edge=new GameObject("AssetFrame",typeof(RectTransform),typeof(Image));
-            edge.transform.SetParent(parent,false);var rt=edge.GetComponent<RectTransform>();
-            rt.anchorMin=Vector2.zero;rt.anchorMax=Vector2.one;rt.offsetMin=rt.offsetMax=Vector2.zero;
-            var image=edge.GetComponent<Image>();image.sprite=UiAtlas.Frame;image.type=Image.Type.Sliced;
-            image.color=new Color(0.3f,0.57f,0.62f,0.65f);image.raycastTarget=false;
+            return button;
         }
 
         void BuildBagControls(Transform parent, Font font)

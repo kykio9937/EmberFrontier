@@ -12,7 +12,7 @@ namespace MedusaHorror.UI
 {
     /// <summary>
     /// 主菜单：左侧竖排菜单栏 + 独立存档页，Heat 光门主题。
-    /// 全部 UI 运行时程序化生成，中文走 CjkFont，不依赖预制体与美术资源。
+    /// 全部 UI 运行时程序化生成，中文走 CjkFont，背景和图标取自 Resources/UI/HeatMenu。
     /// </summary>
     [DisallowMultipleComponent]
     public class MainMenuScreen : MonoBehaviour
@@ -30,14 +30,14 @@ namespace MedusaHorror.UI
         enum View { Main, Load, NewGame, Settings, Chapters }
 
         const float MenuX = 112f;
-        const float MenuTop = 362f;
-        const float MenuStep = 76f;
+        const float MenuTop = 350f;
+        const float MenuStep = 80f;
 
-        static readonly Color NeonYellow = new Color(1f, .76f, .48f, 1f);
-        static readonly Color NeonCyan = new Color(.95f, .68f, .41f, 1f);
-        static readonly Color NeonMagenta = new Color(1f, 0.17f, 0.62f, 1f);
-        static readonly Color TextIdle = new Color(.9f, .88f, .84f, .92f);
-        static readonly Color TextOff = new Color(0.42f, 0.43f, 0.46f, 0.5f);
+        static readonly Color Ember = MenuTheme.Ember;
+        static readonly Color Paper = MenuTheme.Paper;
+        static readonly Color TextIdle = new Color(.91f, .89f, .86f);
+        static readonly Color TextOff = new Color(.61f, .62f, .64f);
+        static readonly Color Highlight = new Color(.96f, .57f, .26f, .18f);
 
         static readonly string[] MainLabels = { "继续游戏", "新游戏", "载入存档", "章节演示", "设置", "退出游戏" };
 
@@ -48,8 +48,9 @@ namespace MedusaHorror.UI
 
         readonly Text[] _itemTexts = new Text[MainLabels.Length];
         readonly Image[] _itemBars = new Image[MainLabels.Length];
-        readonly Image[] _itemMarks = new Image[MainLabels.Length];
+        Text _continueHint;
         int _mainIndex;
+        bool _hasSave;
 
         readonly RawImage[] icons = new RawImage[MainLabels.Length];
         readonly Image[] plates = new Image[MainLabels.Length];
@@ -61,7 +62,9 @@ namespace MedusaHorror.UI
         float _pendingDeleteUntil;
         int _settingsIndex;
         readonly Text[] _settingValues = new Text[3];
-        readonly Image[] _settingFills = new Image[3];
+        readonly Image[] _settingRows = new Image[3];
+        readonly Image[] _settingEdges = new Image[3];
+        readonly Slider[] _volumeSliders = new Slider[3];
 
         // ------------------------------------------------------------------ 生命周期
 
@@ -77,7 +80,6 @@ namespace MedusaHorror.UI
             MedusaHorror.Core.SaveSystem.EndDemo();
             Build();
             ApplyVolumes();
-            RefreshMain();
             ShowView(View.Main);
 
             var audio = MedusaHorror.Core.AudioDirector.Ensure();
@@ -99,7 +101,7 @@ namespace MedusaHorror.UI
             var scaler = canvasGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 1f;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             canvasGo.AddComponent<GraphicRaycaster>();
 
             BuildBackground(canvasGo.transform);
@@ -136,27 +138,38 @@ namespace MedusaHorror.UI
             shade.raycastTarget=false;
         }
         Texture2D shadeTexture;
-        void OnDestroy(){if(shadeTexture!=null)Destroy(shadeTexture);}
+        void OnDestroy()
+        {
+            SaveVolumeChanges();
+            if (shadeTexture != null) Destroy(shadeTexture);
+        }
+
+        Text Label(Transform parent, string name, string value, float x, float y, float width,
+            float height, int size, Color color, TextAnchor alignment = TextAnchor.MiddleLeft)
+        {
+            var label = R(name, parent, x, y, width, height).gameObject.AddComponent<Text>();
+            label.font = _font;
+            label.fontSize = size;
+            label.text = value;
+            label.color = color;
+            label.alignment = alignment;
+            label.raycastTarget = false;
+            return label;
+        }
 
         void BuildTitle(Transform parent)
         {
-            var title=R("Title",parent,MenuX,119,850,134).gameObject.AddComponent<Text>();
-            title.font=_font;
-            title.fontSize=92;
-            title.fontStyle=FontStyle.Bold;
-            title.text=MedusaHorror.Core.GameIdentity.DisplayName;
-            title.color=new Color(1,.945f,.855f);
-            title.alignment=TextAnchor.MiddleLeft;
-            title.raycastTarget=false;
-            var line=R("Rule",parent,MenuX+5,274,60,3).gameObject.AddComponent<Image>();
-            line.color=NeonYellow;
-            var sub=R("Identity",parent,MenuX+84,250,650,50).gameObject.AddComponent<Text>();
-            sub.font=_font;
-            sub.fontSize=22;
-            sub.text=MedusaHorror.Core.GameIdentity.EnglishDisplayName.ToUpperInvariant();
-            sub.color=NeonYellow;
-            sub.alignment=TextAnchor.MiddleLeft;
-            sub.raycastTarget=false;
+            var title = Label(parent, "Title", MedusaHorror.Core.GameIdentity.DisplayName,
+                MenuX - 5, 110, 740, 138, 106, Paper);
+            title.fontStyle = FontStyle.Bold;
+            AddShadow(title.gameObject, new Color(0f, 0f, 0f, .38f), new Vector2(2, -3));
+
+            var rule = R("Rule", parent, MenuX + 3, 266, 62, 3).gameObject.AddComponent<Image>();
+            rule.color = Ember;
+            rule.raycastTarget = false;
+            var english = MedusaHorror.Core.GameIdentity.EnglishDisplayName.ToUpperInvariant();
+            Label(parent, "Identity", string.Join(" ", english.ToCharArray()),
+                MenuX + 86, 245, 660, 44, 24, Ember);
         }
 
         void BuildMenuItems(Transform parent)
@@ -166,76 +179,66 @@ namespace MedusaHorror.UI
                 int index = i;
                 float y = MenuTop + i * MenuStep;
 
-                var hit = R("Item" + i, parent, MenuX, y, 560f, 58f);
+                var hit = R("Item" + i, parent, MenuX, y, 528f, 66f);
                 var hitImg = hit.gameObject.AddComponent<Image>();
                 hitImg.color = new Color(1f, 1f, 1f, 0f);
                 plates[i]=hitImg;
-                var icon=R("Glyph"+i,hit,24,14,30,30).gameObject.AddComponent<RawImage>();
+                var icon=R("Glyph"+i,hit,26,17,32,32).gameObject.AddComponent<RawImage>();
                 icon.texture=Resources.Load<Texture2D>("UI/HeatMenu/"+i);
                 icon.raycastTarget=false;
-                icons[i]=icon;
+                icon.enabled = icon.texture != null;
+                icons[i] = icon;
                 var btn = hit.gameObject.AddComponent<Button>();
                 btn.transition = Selectable.Transition.None;
                 btn.navigation = new Navigation { mode = Navigation.Mode.None };
                 btn.onClick.AddListener(() =>
                 {
+                    if (!IsMainEnabled(index)) return;
                     _mainIndex = index;
                     RefreshMain();
                     ConfirmMain();
                 });
                 var hover = hit.gameObject.AddComponent<HoverProxy>();
-                hover.onEnter = () => { _mainIndex = index; RefreshMain(); };
+                hover.onEnter = () =>
+                {
+                    if (_mainIndex == index || !IsMainEnabled(index)) return;
+                    _mainIndex = index;
+                    RefreshMain();
+                };
 
-                var bar = R("Bar" + i, parent, MenuX, y + 9f, 5f, 40f);
+                var bar = R("Bar" + i, hit, 0, 0, 5, 66);
                 var barImg = bar.gameObject.AddComponent<Image>();
                 barImg.color = new Color(0f, 0f, 0f, 0f);
                 barImg.raycastTarget = false;
                 _itemBars[i] = barImg;
 
-                var txt = R("Label" + i, parent, MenuX + 80f, y, 560f, 58f);
-                var t = txt.gameObject.AddComponent<Text>();
-                t.font = _font;
-                t.fontSize = 27;
-                t.text = MainLabels[i];
-                t.alignment = TextAnchor.MiddleLeft;
-                t.color = TextIdle;
-                t.horizontalOverflow = HorizontalWrapMode.Overflow;
-                t.raycastTarget = false;
-                _itemTexts[i] = t;
-
-                var mark = R("Mark" + i, parent, MenuX + 6f, y + 24f, 10f, 10f);
-                var mImg = mark.gameObject.AddComponent<Image>();
-                mImg.color = new Color(0f, 0f, 0f, 0f);
-                mImg.raycastTarget = false;
-                _itemMarks[i] = mImg;
+                _itemTexts[i] = Label(hit, "Label" + i, MainLabels[i], 82, 0, 200, 66, 30, TextIdle);
+                if (i == 0)
+                {
+                    _continueHint = Label(hit, "Resume", "", 218, 0, 288, 66, 21, TextOff, TextAnchor.MiddleRight);
+                    _continueHint.resizeTextForBestFit = true;
+                    _continueHint.resizeTextMinSize = 16;
+                    _continueHint.resizeTextMaxSize = 21;
+                }
             }
         }
 
         void BuildFooter(Transform parent)
         {
-            var hint = R("FooterHint", parent, MenuX, 1006f, 1200f, 34f);
-            BottomAnchor(hint, MenuX, 26f, 1200f, 34f);
-            var hTxt = hint.gameObject.AddComponent<Text>();
-            hTxt.font = _font;
-            hTxt.fontSize = 20;
-            hTxt.text = "↑ ↓ 选择  Enter 确认  Esc 返回 / 退出";
-            hTxt.color = new Color(0.55f, 0.57f, 0.60f, 0.7f);
-            hTxt.alignment = TextAnchor.MiddleLeft;
-            hTxt.raycastTarget = false;
+            var footer = R("Controls", parent, 0, 0, 640, 40);
+            BottomAnchor(footer, MenuX, 48, 640, 40);
+            BuildKeyHint(footer, 0, "↑ ↓", "选择");
+            BuildKeyHint(footer, 166, "Enter", "确认");
+            BuildKeyHint(footer, 332, "Esc", "退出");
+        }
 
-            var ver = R("Version", parent, 0f, 0f, 300f, 30f);
-            var vrt = ver;
-            vrt.anchorMin = new Vector2(1f, 0f);
-            vrt.anchorMax = new Vector2(1f, 0f);
-            vrt.pivot = new Vector2(1f, 0f);
-            vrt.anchoredPosition = new Vector2(-52f, 34f);
-            var vTxt = ver.gameObject.AddComponent<Text>();
-            vTxt.font = _font;
-            vTxt.fontSize = 18;
-            vTxt.text = "演 示 版    /    04";
-            vTxt.color = new Color(0.50f, 0.52f, 0.55f, 0.65f);
-            vTxt.alignment = TextAnchor.LowerRight;
-            vTxt.raycastTarget = false;
+        void BuildKeyHint(Transform parent, float x, string key, string action)
+        {
+            var cap = R("Key", parent, x, 0, 78, 38).gameObject.AddComponent<Image>();
+            cap.color = new Color(1, .91f, .8f, .12f);
+            cap.raycastTarget = false;
+            Label(cap.transform, "Binding", key, 0, 0, 78, 38, 21, Paper, TextAnchor.MiddleCenter);
+            Label(parent, "Action", action, x + 90, 0, 65, 38, 20, TextIdle);
         }
 
         // ------------------------------------------------------------------ 每帧
@@ -243,6 +246,10 @@ namespace MedusaHorror.UI
         void Update()
         {
             AnimateBackground();
+#if ENABLE_INPUT_SYSTEM
+            if (_preferencesDirty && Mouse.current?.leftButton.isPressed != true)
+                SaveVolumeChanges();
+#endif
 
 #if UNITY_EDITOR
             if (!string.IsNullOrEmpty(debugOpenView))
@@ -298,15 +305,15 @@ namespace MedusaHorror.UI
                     if (up) MoveSlot(-1);
                     if (down) MoveSlot(1);
                     if (enter) ConfirmSlot();
-                    if (del) RequestDelete();
+                    else if (del) RequestDelete();
                     if (esc) BackToMain();
                     break;
 
                 case View.Chapters:
                     if(up || down)
                     {
-                        chapter=(chapter+(up?-1:1)+chapters.Length)%chapters.Length;
-                        RebuildPanel();
+                        SelectChapter((chapter + (up ? -1 : 1) + chapters.Length) % chapters.Length);
+                        PlayUi();
                     }
                     if(enter)PlayChapter(chapter);
                     if(esc)BackToMain();
@@ -341,7 +348,7 @@ namespace MedusaHorror.UI
 
         bool IsMainEnabled(int index)
         {
-            if (index == 0) return MedusaHorror.Core.SaveSystem.HasAnySave;
+            if (index == 0) return _hasSave;
             return true;
         }
 
@@ -349,54 +356,38 @@ namespace MedusaHorror.UI
         /// <summary>编辑器回归用：外部改动存档后刷新菜单显示。</summary>
         public void DebugRefresh()
         {
+            RefreshSaveInfo();
             RefreshMain();
         }
 #endif
 
+        void RefreshSaveInfo()
+        {
+            int latest = MedusaHorror.Core.SaveSystem.LatestSlot;
+            _hasSave = latest > 0;
+            _continueHint.text = "暂无存档";
+            if (_hasSave)
+            {
+                var info = MedusaHorror.Core.SaveSystem.GetSlotInfo(latest);
+                _continueHint.text = Application.CanStreamedLevelBeLoaded(info.scene) ? info.sceneName : "安全检查点";
+            }
+            _continueHint.color = _hasSave ? TextIdle : TextOff;
+            if (!IsMainEnabled(_mainIndex)) _mainIndex = 1;
+        }
+
         void RefreshMain()
         {
-            if (!IsMainEnabled(_mainIndex))
-            {
-                for (int i = 0; i < MainLabels.Length; i++)
-                {
-                    if (IsMainEnabled(i)) { _mainIndex = i; break; }
-                }
-            }
-
-            bool hasSave = MedusaHorror.Core.SaveSystem.HasAnySave;
-            int latest = hasSave ? MedusaHorror.Core.SaveSystem.LatestSlot : 0;
 
             for (int i = 0; i < MainLabels.Length; i++)
             {
-                bool enabled = IsMainEnabled(i);
                 bool selected = i == _mainIndex;
-                string label = MainLabels[i];
-
-                if (i == 0)
-                {
-                    if (!hasSave) label = "继续游戏 — 暂无存档";
-                    else
-                    {
-                        var info = MedusaHorror.Core.SaveSystem.GetSlotInfo(latest);
-                        label = Application.CanStreamedLevelBeLoaded(info.scene)
-                            ? "继续游戏 — " + info.sceneName
-                            : "继续游戏 — 读取安全检查点";
-                    }
-                }
-
-                if (_itemTexts[i] != null)
-                {
-                    _itemTexts[i].text = label;
-                    icons[i].color=!enabled?TextOff:selected?NeonYellow:TextIdle;
-                    plates[i].color=selected && enabled?new Color(.94f,.65f,.36f,.16f):Color.clear;
-                    _itemTexts[i].color = !enabled ? TextOff : (selected ? NeonYellow : TextIdle);
-                }
-                if (_itemBars[i] != null)
-                    _itemBars[i].color = (selected && enabled) ? NeonYellow : new Color(0f, 0f, 0f, 0f);
-                if (_itemMarks[i] != null)
-                    _itemMarks[i].color = (selected && enabled)
-                        ? new Color(NeonCyan.r, NeonCyan.g, NeonCyan.b, 0.9f)
-                        : new Color(0f, 0f, 0f, 0f);
+                Color tint = selected ? Ember : TextIdle;
+                if (!IsMainEnabled(i)) tint = TextOff;
+                icons[i].color = tint;
+                _itemTexts[i].color = tint;
+                _itemTexts[i].fontStyle = selected ? FontStyle.Bold : FontStyle.Normal;
+                plates[i].color = selected ? Highlight : Color.clear;
+                _itemBars[i].color = selected ? Ember : Color.clear;
             }
         }
 
@@ -446,6 +437,7 @@ namespace MedusaHorror.UI
 
         void ShowView(View view)
         {
+            if (_view == View.Settings) SaveVolumeChanges();
             _view = view;
             _pendingDelete = -1;
 
@@ -458,6 +450,7 @@ namespace MedusaHorror.UI
                     Destroy(_panelRoot.gameObject);
                     _panelRoot = null;
                 }
+                RefreshSaveInfo();
                 RefreshMain();
                 return;
             }
@@ -483,15 +476,15 @@ namespace MedusaHorror.UI
 
             var veil = FullRect("Veil", _panelRoot);
             var vImg = veil.gameObject.AddComponent<Image>();
-            vImg.color = new Color(.025f,.03f,.045f,_view==View.Chapters?.44f:.83f);
+            vImg.color = new Color(.025f, .03f, .045f, .68f);
             vImg.raycastTarget = true;
 
             string title = _view == View.Load ? "载入存档"
                          : _view == View.NewGame ? "新游戏"
                          : _view == View.Chapters ? "章节演示" : "设置";
             string sub = _view == View.Load ? "选择一个存档继续你的旅程"
-                       : _view == View.NewGame ? "选择存档槽开始新的一轮"
-                       : _view == View.Chapters ? "临时进度 · 重新选择即可重置，返回主菜单后恢复正式存档" : "音频";
+                       : _view == View.NewGame ? "选择存档位开始旅程，覆盖已有进度需再次确认"
+                       : _view == View.Chapters ? "章节使用临时进度，返回主菜单后恢复正式存档" : "音频";
 
             var titleRt = R("PanelTitle", _panelRoot, MenuX, 92f, 900f, 70f);
             var tTxt = titleRt.gameObject.AddComponent<Text>();
@@ -499,13 +492,13 @@ namespace MedusaHorror.UI
             tTxt.fontSize = 52;
             tTxt.fontStyle = FontStyle.Bold;
             tTxt.text = title;
-            tTxt.color = NeonYellow;
+            tTxt.color = Paper;
             tTxt.alignment = TextAnchor.MiddleLeft;
             tTxt.raycastTarget = false;
 
             var accent = R("PanelAccent", _panelRoot, MenuX - 22f, 96f, 6f, 60f);
             var aImg = accent.gameObject.AddComponent<Image>();
-            aImg.color = NeonCyan;
+            aImg.color = Ember;
             aImg.raycastTarget = false;
 
             var subRt = R("PanelSub", _panelRoot, MenuX, 166f, 900f, 34f);
@@ -513,7 +506,7 @@ namespace MedusaHorror.UI
             sTxt.font = _font;
             sTxt.fontSize = 22;
             sTxt.text = sub;
-            sTxt.color = new Color(0.60f, 0.64f, 0.68f, 0.85f);
+            sTxt.color = TextIdle;
             sTxt.alignment = TextAnchor.MiddleLeft;
             sTxt.raycastTarget = false;
 
@@ -550,8 +543,8 @@ namespace MedusaHorror.UI
             BuildSlotDetail();
 
             string tip = _view == View.Load
-                ? "Enter 载入  Delete 删除  Esc 返回"
-                : "Enter 新建 / 覆盖  Esc 返回";
+                ? "Enter 载入    Delete 删除"
+                : "Enter 新建或确认覆盖";
             var tipRt = R("SlotTip", _panelRoot, 740f, 1006f, 1000f, 34f);
             BottomAnchor(tipRt, 740f, 26f, 1000f, 34f);
             var tipTxt = tipRt.gameObject.AddComponent<Text>();
@@ -572,7 +565,7 @@ namespace MedusaHorror.UI
             var card = R("Card" + i, _panelRoot, MenuX, y, 600f, 122f);
             var cardImg = card.gameObject.AddComponent<Image>();
             cardImg.color = selected
-                ? new Color(0.99f, 0.93f, 0.04f, 0.10f)
+                ? Highlight
                 : new Color(1f, 1f, 1f, 0.035f);
 
             var btn = card.gameObject.AddComponent<Button>();
@@ -582,19 +575,19 @@ namespace MedusaHorror.UI
             int index = i;
             btn.onClick.AddListener(() =>
             {
-                if (_slotIndex != index) { _slotIndex = index; PlayUi(); RebuildPanel(); }
+                if (_slotIndex != index) { _pendingDelete = -1; _slotIndex = index; PlayUi(); RebuildPanel(); }
                 else ConfirmSlot();
             });
 
             var hover = card.gameObject.AddComponent<HoverProxy>();
             hover.onEnter = () =>
             {
-                if (_slotIndex != index) { _slotIndex = index; RebuildPanel(); }
+                if (_slotIndex != index) { _pendingDelete = -1; _slotIndex = index; RebuildPanel(); }
             };
 
             var edge = R("Edge", card, 0f, 0f, 5f, 122f);
             var eImg = edge.gameObject.AddComponent<Image>();
-            eImg.color = selected ? NeonYellow : new Color(0.4f, 0.42f, 0.46f, 0.25f);
+            eImg.color = selected ? Ember : new Color(0.4f, 0.42f, 0.46f, 0.25f);
             eImg.raycastTarget = false;
 
             var num = R("Num", card, 26f, 22f, 70f, 80f);
@@ -603,12 +596,12 @@ namespace MedusaHorror.UI
             nTxt.fontSize = 46;
             nTxt.fontStyle = FontStyle.Bold;
             nTxt.text = "0" + (i + 1);
-            nTxt.color = selected ? NeonYellow : new Color(0.5f, 0.52f, 0.56f, 0.7f);
+            nTxt.color = selected ? Ember : TextOff;
             nTxt.alignment = TextAnchor.MiddleLeft;
             nTxt.raycastTarget = false;
 
             bool pending = _pendingDelete == i + 1;
-            string pendingText = _view == View.NewGame ? "再按一次 Enter 确认覆盖" : "再按一次 Delete 确认删除";
+            string pendingText = _view == View.NewGame ? "再次点击或按 Enter 确认覆盖" : "再按一次 Delete 确认删除";
             string head = pending ? pendingText
                         : info.exists ? info.sceneName
                         : "空存档位";
@@ -619,21 +612,22 @@ namespace MedusaHorror.UI
             hTxt.text = head;
             hTxt.color = pending ? new Color(1f, 0.28f, 0.30f, 1f)
                        : info.exists ? new Color(0.94f, 0.94f, 0.96f, 1f)
-                       : new Color(0.52f, 0.54f, 0.58f, 0.8f);
+                       : selected ? Paper : TextIdle;
             hTxt.alignment = TextAnchor.MiddleLeft;
             hTxt.raycastTarget = false;
 
             string meta = info.exists
-                ? string.Format("{0} · {1} 信用点 · 任务 {2} · {3}",
-                    FormatTime(info.savedAt), info.coins, info.questsDone, FormatDuration(info.playSeconds))
+                ? FormatTime(info.savedAt) + "    " + FormatDuration(info.playSeconds)
                 : (_view == View.NewGame ? "在此槽开始新的旅程" : "此槽暂无存档");
             var metaRt = R("Meta", card, 106f, 66f, 470f, 32f);
             var mTxt = metaRt.gameObject.AddComponent<Text>();
             mTxt.font = _font;
-            mTxt.fontSize = 18;
+            mTxt.fontSize = 20;
             mTxt.text = meta;
-            mTxt.horizontalOverflow = HorizontalWrapMode.Overflow;
-            mTxt.color = new Color(0.60f, 0.63f, 0.67f, 0.8f);
+            mTxt.resizeTextForBestFit = true;
+            mTxt.resizeTextMaxSize = 20;
+            mTxt.resizeTextMinSize = 16;
+            mTxt.color = TextIdle;
             mTxt.alignment = TextAnchor.MiddleLeft;
             mTxt.raycastTarget = false;
         }
@@ -642,7 +636,7 @@ namespace MedusaHorror.UI
         {
             var info = MedusaHorror.Core.SaveSystem.GetSlotInfo(_slotIndex + 1);
 
-            var panel = R("Detail", _panelRoot, 760f, 236f, 1040f, 560f);
+            var panel = R("Detail", _panelRoot, 760f, 236f, 1040f, info.exists ? 560f : 300f);
             var pImg = panel.gameObject.AddComponent<Image>();
             pImg.color = new Color(0.07f, 0.07f, 0.09f, 0.72f);
 
@@ -655,21 +649,23 @@ namespace MedusaHorror.UI
             var lTxt = label.gameObject.AddComponent<Text>();
             lTxt.font = _font;
             lTxt.fontSize = 18;
-            lTxt.text = "存档槽 0" + (_slotIndex + 1) + " · SLOT DETAIL";
+            lTxt.text = "存档位 0" + (_slotIndex + 1);
             lTxt.color = new Color(.95f, .68f, .41f, 0.85f);
             lTxt.alignment = TextAnchor.MiddleLeft;
             lTxt.raycastTarget = false;
 
-            string big = info.exists ? info.sceneName : "空存档位";
+            string big = info.exists ? info.sceneName : (_view == View.NewGame ? "开始新旅程" : "暂无记录");
             var bigRt = R("Big", panel, 40f, 74f, 960f, 92f);
             var bTxt = bigRt.gameObject.AddComponent<Text>();
             bTxt.font = _font;
             bTxt.fontSize = 62;
             bTxt.fontStyle = FontStyle.Bold;
             bTxt.text = big;
-            bTxt.color = info.exists ? NeonYellow : new Color(0.45f, 0.47f, 0.5f, 0.7f);
+            bTxt.color = info.exists ? Ember : Paper;
             bTxt.alignment = TextAnchor.MiddleLeft;
-            bTxt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            bTxt.resizeTextForBestFit = true;
+            bTxt.resizeTextMinSize = 32;
+            bTxt.resizeTextMaxSize = 62;
             bTxt.raycastTarget = false;
 
             var divider = R("Divider", panel, 40f, 182f, 960f, 2f);
@@ -683,8 +679,8 @@ namespace MedusaHorror.UI
                 var eTxt = empty.gameObject.AddComponent<Text>();
                 eTxt.font = _font;
                 eTxt.fontSize = 22;
-                eTxt.text = _view == View.NewGame ? "回车即可在此槽建立新档" : "这个位置还没有冒险记录";
-                eTxt.color = new Color(0.55f, 0.58f, 0.62f, 0.85f);
+                eTxt.text = _view == View.NewGame ? "点击选中的存档位或按 Enter 开始游戏" : "请选取已有存档，或返回主菜单开始新游戏";
+                eTxt.color = TextIdle;
                 eTxt.alignment = TextAnchor.MiddleLeft;
                 eTxt.raycastTarget = false;
                 return;
@@ -705,7 +701,7 @@ namespace MedusaHorror.UI
             kTxt.font = _font;
             kTxt.fontSize = 20;
             kTxt.text = key;
-            kTxt.color = new Color(0.58f, 0.61f, 0.65f, 0.85f);
+            kTxt.color = TextIdle;
             kTxt.alignment = TextAnchor.MiddleLeft;
             kTxt.raycastTarget = false;
 
@@ -762,6 +758,7 @@ namespace MedusaHorror.UI
 
         void RequestDelete()
         {
+            if (_view != View.Load) return;
             int slot = _slotIndex + 1;
             if (!MedusaHorror.Core.SaveSystem.HasSlot(slot)) return;
 
@@ -778,39 +775,47 @@ namespace MedusaHorror.UI
             RebuildPanel();
         }
 
-        // ------------------------------------------------------------------ 设置页
+        // ------------------------------------------------------------------ 章节演示
 
         int chapter;
-        static readonly string[] chapters={
-            "医院苏醒      从病房开始探索",
-            "医院决战      二楼首领 · 线索已收集",
-            "荒原堡垒      10 级 · 双视角与枪械",
-            "怪物攻城      15 级 · 守护堡垒",
-            "堡垒失守      流浪者 · 村庄重建",
-            "列车中转      远行许可 · 购票出发",
-            "霓虹都市      自由探索与委托"
+        static readonly (string title, string description)[] chapters =
+        {
+            ("医院苏醒", "从病房开始探索"),
+            ("医院决战", "二楼首领 · 线索已收集"),
+            ("荒原堡垒", "10 级 · 双视角与枪械"),
+            ("怪物攻城", "15 级 · 守护堡垒"),
+            ("堡垒失守", "流浪者 · 村庄重建"),
+            ("列车中转", "远行许可 · 购票出发"),
+            ("霓虹都市", "自由探索与委托")
         };
+        readonly Image[] _chapterRows = new Image[chapters.Length];
 
         void BuildChapters()
         {
-            for(int i=0;i<chapters.Length;i++)
+            for (int i = 0; i < chapters.Length; i++)
             {
-                int index=i;
-                var row=R("Chapter"+i,_panelRoot,MenuX,246+i*76,940,64);
-                var bg=row.gameObject.AddComponent<Image>();
-                bg.color=i==chapter?new Color(.38f,.24f,.15f,.96f):new Color(.07f,.065f,.065f,.86f);
-                var button=row.gameObject.AddComponent<Button>();
-                button.targetGraphic=bg;
-                button.navigation=new Navigation{mode=Navigation.Mode.None};
-                button.onClick.AddListener(()=>PlayChapter(index));
-                var label=R("Title",row,24,0,900,64).gameObject.AddComponent<Text>();
-                label.font=_font;
-                label.fontSize=25;
-                label.color=i==chapter?NeonYellow:Color.white;
-                label.text="0"+(i+1)+"    "+chapters[i];
-                label.alignment=TextAnchor.MiddleLeft;
-                label.raycastTarget=false;
+                int index = i;
+                var row = R("Chapter" + i, _panelRoot, MenuX, 246 + i * 82, 904, 70);
+                var bg = row.gameObject.AddComponent<Image>();
+                _chapterRows[i] = bg;
+                var button = row.gameObject.AddComponent<Button>();
+                button.targetGraphic = bg;
+                button.transition = Selectable.Transition.None;
+                button.navigation = new Navigation { mode = Navigation.Mode.None };
+                button.onClick.AddListener(() => PlayChapter(index));
+                row.gameObject.AddComponent<HoverProxy>().onEnter = () => SelectChapter(index);
+                Label(row, "Number", (i + 1).ToString("D2"), 28, 0, 64, 70, 23, Ember);
+                Label(row, "Title", chapters[i].title, 104, 0, 200, 70, 29, Paper);
+                Label(row, "Description", chapters[i].description, 332, 0, 540, 70, 23, TextIdle);
             }
+            SelectChapter(chapter);
+        }
+
+        void SelectChapter(int index)
+        {
+            chapter = index;
+            for (int i = 0; i < _chapterRows.Length; i++)
+                _chapterRows[i].color = i == index ? Highlight : new Color(1, 1, 1, .045f);
         }
 
         void PlayChapter(int index)
@@ -849,64 +854,40 @@ namespace MedusaHorror.UI
             {
                 int index = i;
                 float y = 246f + i * 92f;
-                bool selected = i == _settingsIndex;
+                var row = R("Set" + i, _panelRoot, MenuX, y, 1000, 72);
+                _settingRows[i] = row.gameObject.AddComponent<Image>();
+                _settingEdges[i] = R("Edge", row, 0, 0, 5, 72).gameObject.AddComponent<Image>();
+                row.gameObject.AddComponent<HoverProxy>().onEnter = () => SelectSetting(index);
+                Label(row, "Name", names[i], 32, 0, 234, 72, 27, Paper);
+                _settingValues[i] = Label(row, "Val", Mathf.RoundToInt(values[i] * 100) + "%",
+                    850, 0, 118, 72, 24, Paper, TextAnchor.MiddleRight);
 
-                var row = R("Set" + i, _panelRoot, MenuX, y, 1000f, 72f);
-                var rImg = row.gameObject.AddComponent<Image>();
-                rImg.color = selected ? new Color(0.99f, 0.93f, 0.04f, 0.09f) : new Color(1f, 1f, 1f, 0.03f);
-                var btn = row.gameObject.AddComponent<Button>();
-                btn.targetGraphic = rImg;
-                btn.transition = Selectable.Transition.None;
-                btn.navigation = new Navigation { mode = Navigation.Mode.None };
-                btn.onClick.AddListener(() => { _settingsIndex = index; RebuildPanel(); });
-                var hover = row.gameObject.AddComponent<HoverProxy>();
-                hover.onEnter = () => { if (_settingsIndex != index) { _settingsIndex = index; RebuildPanel(); } };
-
-                var edge = R("Edge", row, 0f, 0f, 5f, 72f);
-                var eImg = edge.gameObject.AddComponent<Image>();
-                eImg.color = selected ? NeonYellow : new Color(0f, 0f, 0f, 0f);
-                eImg.raycastTarget = false;
-
-                var nameRt = R("Name", row, 30f, 0f, 300f, 72f);
-                var nTxt = nameRt.gameObject.AddComponent<Text>();
-                nTxt.font = _font;
-                nTxt.fontSize = 26;
-                nTxt.text = names[i];
-                nTxt.color = selected ? NeonYellow : TextIdle;
-                nTxt.alignment = TextAnchor.MiddleLeft;
-                nTxt.raycastTarget = false;
-
-                var track = R("Track", row, 360f, 31f, 480f, 10f);
-                var tImg = track.gameObject.AddComponent<Image>();
-                tImg.color = new Color(1f, 1f, 1f, 0.10f);
-                tImg.raycastTarget = false;
-
-                var fill = R("Fill", track, 0f, 0f, 480f, 10f);
-                var fImg = fill.gameObject.AddComponent<Image>();
-                fImg.color = NeonCyan;
-                fImg.raycastTarget = false;
-                fImg.type = Image.Type.Filled;
-                fImg.fillMethod = Image.FillMethod.Horizontal;
-                fImg.fillAmount = values[i];
-                _settingFills[i] = fImg;
-
-                var valRt = R("Val", row, 870f, 0f, 120f, 72f);
-                var vTxt = valRt.gameObject.AddComponent<Text>();
-                vTxt.font = _font;
-                vTxt.fontSize = 24;
-                vTxt.text = Mathf.RoundToInt(values[i] * 100f) + "%";
-                vTxt.color = new Color(0.95f, 0.95f, 0.97f, 1f);
-                vTxt.alignment = TextAnchor.MiddleRight;
-                vTxt.raycastTarget = false;
-                _settingValues[i] = vTxt;
+                var hit = R("Volume", row, 286, 8, 540, 56);
+                hit.gameObject.AddComponent<Image>().color = Color.clear;
+                var track = R("Track", hit, 0, 24, 540, 8);
+                track.gameObject.AddComponent<Image>().color = new Color(1, 1, 1, .16f);
+                var fill = FullRect("Fill", track);
+                fill.gameObject.AddComponent<Image>().color = Ember;
+                var handle = FullRect("Handle", hit);
+                handle.sizeDelta = new Vector2(8, -28);
+                handle.gameObject.AddComponent<Image>().color = Paper;
+                var slider = hit.gameObject.AddComponent<Slider>();
+                slider.navigation = new Navigation { mode = Navigation.Mode.None };
+                slider.transition = Selectable.Transition.None;
+                slider.fillRect = fill;
+                slider.handleRect = handle;
+                slider.SetValueWithoutNotify(values[i]);
+                slider.onValueChanged.AddListener(value => SetVolume(index, value));
+                _volumeSliders[i] = slider;
             }
+            SelectSetting(_settingsIndex);
 
             var tipRt = R("SetTip", _panelRoot, MenuX, 1006f, 1200f, 34f);
-            BottomAnchor(tipRt, MenuX, 26f, 1200f, 34f);
+            BottomAnchor(tipRt, MenuX + 240, 26f, 1200f, 34f);
             var tipTxt = tipRt.gameObject.AddComponent<Text>();
             tipTxt.font = _font;
             tipTxt.fontSize = 20;
-            tipTxt.text = "↑ ↓ 选择  ← → 调整  Esc 返回";
+            tipTxt.text = "↑ ↓ 选择    ← → 调整    鼠标拖动调节音量";
             tipTxt.color = new Color(0.78f, 0.81f, 0.85f, 0.95f);
             tipTxt.alignment = TextAnchor.MiddleLeft;
             tipTxt.raycastTarget = false;
@@ -914,25 +895,47 @@ namespace MedusaHorror.UI
 
         void MoveSetting(int delta)
         {
-            _settingsIndex = (_settingsIndex + delta + 3) % 3;
+            SelectSetting((_settingsIndex + delta + 3) % 3);
             PlayUi();
-            RebuildPanel();
+        }
+
+        void SelectSetting(int index)
+        {
+            _settingsIndex = index;
+            for (int i = 0; i < _settingRows.Length; i++)
+            {
+                _settingRows[i].color = i == index ? Highlight : new Color(1, 1, 1, .045f);
+                _settingEdges[i].color = i == index ? Ember : Color.clear;
+            }
         }
 
         void AdjustSetting(float delta)
         {
-            var d = MedusaHorror.Core.SaveSystem.Data;
-            switch (_settingsIndex)
+            _volumeSliders[_settingsIndex].value += delta;
+        }
+
+        void SetVolume(int index, float value)
+        {
+            SelectSetting(index);
+            var data = MedusaHorror.Core.SaveSystem.Data;
+            switch (index)
             {
-                case 0: d.masterVolume = Mathf.Clamp01(d.masterVolume + delta); break;
-                case 1: d.musicVolume = Mathf.Clamp01(d.musicVolume + delta); break;
-                case 2: d.sfxVolume = Mathf.Clamp01(d.sfxVolume + delta); break;
+                case 0: data.masterVolume = value; break;
+                case 1: data.musicVolume = value; break;
+                case 2: data.sfxVolume = value; break;
             }
-            float v = _settingsIndex == 0 ? d.masterVolume : _settingsIndex == 1 ? d.musicVolume : d.sfxVolume;
-            if (_settingFills[_settingsIndex] != null) _settingFills[_settingsIndex].fillAmount = v;
-            if (_settingValues[_settingsIndex] != null) _settingValues[_settingsIndex].text = Mathf.RoundToInt(v * 100f) + "%";
+            _settingValues[index].text = Mathf.RoundToInt(value * 100) + "%";
             ApplyVolumes();
+            _preferencesDirty = true;
+        }
+
+        bool _preferencesDirty;
+
+        void SaveVolumeChanges()
+        {
+            if (!_preferencesDirty) return;
             MedusaHorror.Core.SaveSystem.SavePreferences();
+            _preferencesDirty = false;
         }
 
         void ApplyVolumes()
@@ -1038,44 +1041,6 @@ namespace MedusaHorror.UI
             rt.sizeDelta = new Vector2(w, h);
         }
 
-        static Sprite _scanline;
-        static Sprite _gradient;
-
-        static Sprite ScanlineSprite()
-        {
-            if (_scanline != null) return _scanline;
-            const int h = 1024;
-            var tex = new Texture2D(1, h, TextureFormat.RGBA32, false);
-            tex.wrapMode = TextureWrapMode.Clamp;
-            tex.filterMode = FilterMode.Bilinear;
-            for (int y = 0; y < h; y++)
-            {
-                float a = (y % 16) < 5 ? 0.30f : 0f;
-                tex.SetPixel(0, y, new Color(1f, 1f, 1f, a));
-            }
-            tex.Apply();
-            _scanline = Sprite.Create(tex, new Rect(0, 0, 1, h), new Vector2(0.5f, 0.5f), 100f);
-            _scanline.name = "ScanlineSprite";
-            return _scanline;
-        }
-
-        static Sprite GradientSprite()
-        {
-            if (_gradient != null) return _gradient;
-            const int h = 256;
-            var tex = new Texture2D(1, h, TextureFormat.RGBA32, false);
-            tex.wrapMode = TextureWrapMode.Clamp;
-            tex.filterMode = FilterMode.Bilinear;
-            for (int y = 0; y < h; y++)
-            {
-                float a = 1f - (float)y / (h - 1);
-                tex.SetPixel(0, y, new Color(1f, 1f, 1f, a * a));
-            }
-            tex.Apply();
-            _gradient = Sprite.Create(tex, new Rect(0, 0, 1, h), new Vector2(0.5f, 0.5f), 100f);
-            _gradient.name = "GradientSprite";
-            return _gradient;
-        }
     }
 
     /// <summary>鼠标悬停回调，用于让菜单跟随鼠标高亮。</summary>

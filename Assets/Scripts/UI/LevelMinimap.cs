@@ -103,8 +103,7 @@ namespace MedusaHorror.UI
             _baseOrtho=scene=="W1_Hospital"?19:scene=="W3_Subway"?19:scene=="W4_NeonStreet"?48:scene=="W5_AlienGate"?50:scene=="W0_Base"?25:42;
             _ortho=_baseOrtho;_cam.orthographicSize=_ortho;
             var theme=SceneNoticeTheme.For(scene);
-            _title.color=new Color(.86f,.9f,.91f);
-            _area.color=theme.accent;_title.text="北 ↑     区域地图     M 折叠";
+            _area.color=theme.accent;_title.color=MenuTheme.Ember;_title.text="北 ↑     区域地图     M 折叠";
             _info.GetComponent<Image>().sprite=theme.Background;
             _info.GetComponent<Image>().color=new Color(0.12f,0.15f,0.16f,0.98f);
             _area.text=_location.SceneName+" / 定位中";_coordinates.text="等待玩家位置";
@@ -122,7 +121,7 @@ namespace MedusaHorror.UI
         static Text Text(string name,Transform parent,int size,Vector2 position,Vector2 dimensions)
         {
             var rt=Rect(name,parent,new Vector2(0,1),new Vector2(0,1),position,dimensions);
-            var text=rt.gameObject.AddComponent<Text>();text.font=CjkFont.Get();text.fontSize=size;text.color=new Color(0.86f,0.9f,0.91f);
+            var text=rt.gameObject.AddComponent<Text>();text.font=CjkFont.Get();text.fontSize=size;text.color=MenuTheme.Paper;
             text.alignment=TextAnchor.MiddleLeft;text.horizontalOverflow=HorizontalWrapMode.Wrap;text.raycastTarget=false;return text;
         }
         void BuildUi()
@@ -131,7 +130,9 @@ namespace MedusaHorror.UI
             var canvas=go.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=118;
             var scaler=go.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1920,1080);scaler.matchWidthOrHeight=0.5f;
             _panel=Rect("MinimapPanel",go.transform,new Vector2(0,1),new Vector2(0,1),new Vector2(24,-24),new Vector2(Width,448));
-            Image(_panel,new Color(0.025f,0.04f,0.05f,0.94f));_group=_panel.gameObject.AddComponent<CanvasGroup>();_group.interactable=_group.blocksRaycasts=false;
+            Image(_panel, MenuTheme.Hud);
+            UiSkin.Apply(_panel);
+            _group=_panel.gameObject.AddComponent<CanvasGroup>();_group.interactable=_group.blocksRaycasts=false;
             _title=Text("MapTitle",_panel,17,new Vector2(16,-4),new Vector2(256,26));
             _viewRt=Rect("View",_panel,new Vector2(0.5f,1),new Vector2(0.5f,1),new Vector2(0,-34),new Vector2(ViewSize,ViewSize));
             Image(_viewRt,new Color(.04f,.06f,.07f));
@@ -140,7 +141,7 @@ namespace MedusaHorror.UI
             _routeRoot=Rect("WalkingRoute",_viewRt,Vector2.one*.5f,Vector2.one*.5f,Vector2.zero,Vector2.one*ViewSize);
             _iconRoot=Rect("Icons",_viewRt,new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),Vector2.zero,new Vector2(ViewSize,ViewSize));
             _arrow=Rect("PlayerArrow",_viewRt,new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),Vector2.zero,new Vector2(16,20));
-            Image(_arrow,new Color(1,0.94f,0.45f)).sprite=TriSprite();
+            Image(_arrow, MenuTheme.Ember).sprite = UiAtlas.Field("MapArrow") ?? TriSprite();
             var outline=_arrow.gameObject.AddComponent<Outline>();
             outline.effectColor=new Color(.01f,.03f,.06f,.95f);
             outline.effectDistance=new Vector2(1.6f,-1.6f);
@@ -150,7 +151,7 @@ namespace MedusaHorror.UI
             _area.alignment=TextAnchor.UpperLeft;
             _coordinates=Text("LivePosition",_info,15,new Vector2(152,-6),new Vector2(122,84));
             _coordinates.alignment=TextAnchor.UpperLeft;
-            Image(Rect("Divider",_info,new Vector2(0,1),new Vector2(0,1),new Vector2(142,-8),new Vector2(1,78)),new Color(0.4f,0.6f,0.65f,0.4f));
+            Image(Rect("Divider",_info,new Vector2(0,1),new Vector2(0,1),new Vector2(142,-8),new Vector2(1,78)),MenuTheme.Track);
             _scale=Text("Scale",_panel,15,new Vector2(16,-292),new Vector2(256,20));
             _legend=Text("Legend",_panel,14,new Vector2(12,-416),new Vector2(276,28));_legend.fontSize=13;_legend.text="绿 出口/列车 · 红 敌人\n蓝 商店 · 金 任务物品";
         }

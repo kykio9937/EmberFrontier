@@ -85,8 +85,8 @@ namespace MedusaHorror.UI
             _arrow.sizeDelta = new Vector2(26f, 26f);
             _arrow.anchoredPosition = Vector2.zero;
             var arrowImg = arrowGo.AddComponent<Image>();
-            arrowImg.sprite = TriSprite();
-            arrowImg.color = new Color(0.40f, 0.95f, 0.65f, 1f);
+            arrowImg.sprite = UiAtlas.Field("MapArrow") ?? TriSprite();
+            arrowImg.color = MenuTheme.Ember;
             arrowImg.raycastTarget = false;
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
@@ -101,7 +101,7 @@ namespace MedusaHorror.UI
             _label.font = CjkFont.Get();
             _label.fontSize = 17;
             _label.alignment = TextAnchor.MiddleCenter;
-            _label.color = new Color(0.92f, 0.96f, 1f, 1f);
+            _label.color = MenuTheme.Paper;
             _label.raycastTarget = false;
             _label.text = "";
         }
@@ -137,7 +137,7 @@ namespace MedusaHorror.UI
             bool isPortal = !string.IsNullOrEmpty(target.label) && target.label.Contains("传送门");
             _label.text = (isPortal ? "传送门 · " : (string.IsNullOrEmpty(target.label) ? "目标 · " : target.label + " · "))
                           + Mathf.RoundToInt(dist) + " m";
-            _label.color = isPortal ? new Color(0.55f, 0.98f, 0.72f, 1f) : new Color(0.92f, 0.96f, 1f, 1f);
+            _label.color = isPortal ? new Color(0.55f, 0.98f, 0.72f, 1f) : MenuTheme.Paper;
 
             float want = dist <= NearHideDistance ? 0f : 1f;
             _group.alpha = Mathf.MoveTowards(_group.alpha, want, Time.deltaTime * 5f);

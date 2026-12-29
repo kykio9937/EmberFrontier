@@ -118,3 +118,7 @@ regress_run.log
 
 /Assets/Loft7B/
 /Assets/Loft7B.meta
+
+# 本机 UI 素材，来源见 docs/场景提示素材来源.md
+/Assets/Resources/UI/FieldKit/
+/Assets/Resources/UI/FieldKit.meta

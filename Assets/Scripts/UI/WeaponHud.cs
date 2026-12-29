@@ -57,7 +57,7 @@ namespace MedusaHorror.UI
             // 武器名（左下）
             _weaponText = MakeText(canvasGo.transform, "WeaponName", "长剑", 28,
                 new Vector2(0f, 0f), new Vector2(520f, 38f), new Vector2(46f, 132f),
-                new Color(0.95f, 0.92f, 0.86f, 0.96f), TextAnchor.MiddleLeft);
+                MenuTheme.Paper, TextAnchor.MiddleLeft);
 
             // 状态行（冷却 / 弹药）
             _stateText = MakeText(canvasGo.transform, "WeaponState", "", 22,
@@ -72,7 +72,8 @@ namespace MedusaHorror.UI
             var fillGo = new GameObject("WeaponBarFill");
             fillGo.transform.SetParent(_barBack.transform, false);
             _barFill = fillGo.AddComponent<Image>();
-            _barFill.color = new Color(0.82f, 0.78f, 0.45f, 1f);
+            _barFill.sprite = UiAtlas.Field("Track");
+            _barFill.color = MenuTheme.Ember;
             _barFill.raycastTarget = false;
             var frt = _barFill.rectTransform;
             frt.anchorMin = new Vector2(0f, 0f);
@@ -179,9 +180,9 @@ namespace MedusaHorror.UI
                 if (_weaponText != null)
                 {
                     _weaponText.text = WeaponLabel;
-                    _weaponText.color = new Color(0.95f, 0.92f, 0.86f, 0.96f);
+                    _weaponText.color = MenuTheme.Paper;
                 }
-                if (_barFill != null) _barFill.color = new Color(0.82f, 0.78f, 0.45f, 1f);
+                if (_barFill != null) _barFill.color = MenuTheme.Ember;
             }
             else if (kind == WeaponKind.Rifle)
             {
@@ -189,7 +190,7 @@ namespace MedusaHorror.UI
                 if (_weaponText != null)
                 {
                     _weaponText.text = WeaponLabel;
-                    _weaponText.color = new Color(0.72f, 0.96f, 1f, 0.98f);
+                    _weaponText.color = MenuTheme.Paper;
                 }
                 if (_barFill != null) _barFill.color = new Color(0.30f, 0.92f, 1f, 1f);
             }
@@ -199,7 +200,7 @@ namespace MedusaHorror.UI
                 if (_weaponText != null)
                 {
                     _weaponText.text = WeaponLabel;
-                    _weaponText.color = new Color(0.86f, 0.90f, 0.96f, 0.96f);
+                    _weaponText.color = MenuTheme.Paper;
                 }
                 if (_barFill != null) _barFill.color = new Color(0.55f, 0.75f, 0.92f, 1f);
             }
