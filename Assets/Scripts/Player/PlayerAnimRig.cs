@@ -101,6 +101,12 @@ namespace MedusaHorror.Player
         void BindGrip(Transform hand, Transform sword)
         {
             if (!autoAlignSword) return;
+            _carryHand = hand;
+            _carryBlade = sword;
+            _carryUpper = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            _carryLower = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+            _movement = GetComponent<ThirdPersonController>();
+            _motor = GetComponent<CharacterController>();
             var index = animator.GetBoneTransform(HumanBodyBones.RightIndexProximal);
             var little = animator.GetBoneTransform(HumanBodyBones.RightLittleProximal);
             if (!index || !little) return;
@@ -128,6 +134,7 @@ namespace MedusaHorror.Player
             if (root == null || root.parent == null) return;
             root.localPosition = new Vector3(0f, modelRootYOffset, 0f);
             root.localRotation = Quaternion.identity;
+            UpdateSwordCarry();
             if (trialActive) return;
             ApplySwordStance();
             ApplyBladeWeight();
@@ -309,6 +316,62 @@ namespace MedusaHorror.Player
             foot.rotation = sole;
         }
 
+        Transform _carryHand, _carryBlade, _carryUpper, _carryLower;
+        ThirdPersonController _movement;
+        float _carryWeight;
+
+        void UpdateSwordCarry()
+        {
+            if (!_carryBlade || !_carryUpper || !_carryLower || !_carryHand || !_movement ||
+                !_motor || !_motor.enabled || !_melee || !_melee.inputEnabled ||
+                _aim || !_loadout || _loadout.Current != WeaponKind.Sword || _movement.suspended)
+            {
+                _carryWeight = 0;
+                return;
+            }
+            float speed = _motor.isGrounded ? Vector3.ProjectOnPlane(_motor.velocity, Vector3.up).magnitude : 0;
+            float moving = Mathf.InverseLerp(.08f, _movement.walkSpeed * .7f, speed);
+            _carryWeight = Mathf.MoveTowards(_carryWeight, moving, Time.deltaTime * 5f);
+            float weight = _carryWeight * (1f - _loadout.StowAmount);
+            // 只在攻击片段淡入、淡出期间补足移动姿态，不覆盖实际挥剑。
+            if (_melee.IsSwinging) weight *= 1f - Mathf.SmoothStep(0, 1, _melee.CutTime / .15f);
+            else if (_melee.IsRecovering)
+                weight *= Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.70f, 1f, _melee.Recovery01));
+            if (weight <= 0f) return;
+            float run = Mathf.InverseLerp(_movement.walkSpeed, _movement.runSpeed, speed);
+            CarryArm(transform, _carryUpper, _carryLower, _carryHand, _carryBlade, run, weight);
+        }
+
+        // 在肩部坐标下保留少量原片摆臂。只转动关节，剑柄与手掌的绑定保持不变。
+        static void CarryArm(Transform body, Transform upper, Transform lower, Transform hand,
+            Transform sword, float run, float weight)
+        {
+            float a = Vector3.Distance(upper.position, lower.position);
+            float b = Vector3.Distance(lower.position, hand.position);
+            if (a < .01f || b < .01f) return;
+            var swing = body.InverseTransformDirection(hand.position - upper.position) / (a + b);
+            float sway = Mathf.Clamp(swing.z, -.6f, .6f);
+            var reach = new Vector3(.21f, -.68f + .1f * run + .05f * sway, .46f + .15f * sway);
+            var delta = body.TransformDirection(reach) * (a + b);
+            var axis = delta.normalized;
+            var pole = Vector3.ProjectOnPlane(body.TransformDirection(new Vector3(.6f, -.5f, -1f)), axis).normalized;
+            float d = delta.magnitude;
+            float along = (a*a - b*b + d*d) / (2f*d);
+            var elbow = axis * along + pole * Mathf.Sqrt(Mathf.Max(0f, a*a - along*along));
+            var oldUpper = upper.rotation;
+            var oldLower = lower.localRotation;
+            var oldHand = hand.rotation;
+            // 同时稳定剑刃和护手，避免原摆臂的腕部翻转绕剑轴残留。
+            var blade = body.TransformDirection(new Vector3(.32f + sway*.07f, -.30f + run*.32f + sway*.17f, 1f));
+            var palm = body.TransformDirection(new Vector3(.25f + sway*.12f, -1f, 0f));
+            var wrist = Quaternion.LookRotation(blade, palm) * Quaternion.Inverse(sword.localRotation);
+            upper.rotation = Quaternion.FromToRotation(lower.position - upper.position, elbow) * oldUpper;
+            lower.rotation = Quaternion.FromToRotation(hand.position - lower.position, delta - elbow) * lower.rotation;
+            upper.rotation = Quaternion.Slerp(oldUpper, upper.rotation, weight);
+            lower.localRotation = Quaternion.Slerp(oldLower, lower.localRotation, weight);
+            hand.rotation = Quaternion.Slerp(oldHand, wrist, weight);
+        }
+
         void ApplyBladeWeight()
         {
             if(_melee==null || !animator || !animator.isHuman || !_melee.inputEnabled ||
@@ -382,6 +445,9 @@ namespace MedusaHorror.Player
         AnimationMixerPlayable trialMixer;
         AnimationPlayableOutput trialOutput;
         readonly AnimationClipPlayable[] cuts = new AnimationClipPlayable[6];
+        [Tooltip("启用 Melee 2 全身轻击 1、2、3。默认沿用 Synty。")]
+        public bool useMelee2FullBody;
+        bool melee2Active;
         bool trialActive;
         bool joinedCut;
         float reconnectTime = -100f;
@@ -391,10 +457,23 @@ namespace MedusaHorror.Player
         bool StartTrial(int step)
         {
             if (!animator.isHuman || step < 0 || step > 2) return false;
+            if (trialGraph.IsValid() && useMelee2FullBody != melee2Active)
+                trialGraph.Destroy();
             if (!trialGraph.IsValid())
             {
                 var clips = new AnimationClip[6];
-                for (int i=0; i<6; ++i)
+                melee2Active = useMelee2FullBody;
+                if (melee2Active)
+                {
+                    for (int i = 0; i < 3; i++)
+                    {
+                        var clip = Resources.Load<AnimationClip>("Melee2Sword/Sword@LightAttack" + (i+1));
+                        if (!clip || !clip.humanMotion) { melee2Active = false; break; }
+                        clips[i*2] = clips[i*2+1] = clip;
+                    }
+                    if (!melee2Active) System.Array.Clear(clips, 0, clips.Length);
+                }
+                for (int i=0; !melee2Active && i<6; ++i)
                 {
                     string key = "SwordTrial20/" + "ABC"[i/2] + (i%2==1 ? "Return" : "");
                     foreach (var c in Resources.LoadAll<AnimationClip>(key))
@@ -403,7 +482,7 @@ namespace MedusaHorror.Player
                     if (!clips[i]) { Debug.LogWarning("[SwordTrial] missing " + key); return false; }
                     Debug.Log("[SwordTrial] " + key + " " + clips[i].name + " " + clips[i].length);
                 }
-                trialGraph = PlayableGraph.Create("SyntyLightCombo");
+                trialGraph = PlayableGraph.Create(melee2Active ? "Melee2LightCombo" : "SyntyLightCombo");
                 trialMixer = AnimationMixerPlayable.Create(trialGraph,6);
                 for (int i=0;i<6;++i)
                 {
@@ -442,6 +521,17 @@ namespace MedusaHorror.Player
             int index=trialStep*2;
             float t=_melee.CutTime;
             float r=_melee.IsRecovering ? _melee.Recovery01 : 0f;
+            if (melee2Active)
+            {
+                float hitFrame = trialStep == 0 ? 42 : trialStep == 1 ? 37 : 33;
+                float frame = t < _melee.Contact ? hitFrame*t/_melee.Contact
+                    : Mathf.Lerp(hitFrame, hitFrame+18, Mathf.InverseLerp(_melee.Contact,1,t));
+                if (_melee.IsRecovering) frame = Mathf.Lerp(hitFrame+18, 90, r);
+                for (int i = 0; i < 6; i++) trialMixer.SetInputWeight(i, i == index ? 1 : 0);
+                cuts[index].SetTime(frame / 60f);
+                trialOutput.SetWeight(Mathf.SmoothStep(0,1,t/.2f) * (1-Mathf.SmoothStep(0,1,r)));
+                return;
+            }
             // 按住时保留上一刀的末姿，下一刀从同一帧接上。松手后从收招片段开头播放。
             bool pending = _melee.Chaining && trialStep < 2 && releaseAt < 0f;
             if (pending && _melee.IsRecovering) reconnectTime = Time.time;

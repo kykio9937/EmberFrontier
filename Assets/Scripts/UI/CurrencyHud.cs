@@ -57,10 +57,20 @@ namespace MedusaHorror.UI
             prt.anchorMin = new Vector2(1f, 1f);
             prt.anchorMax = new Vector2(1f, 1f);
             prt.pivot = new Vector2(1f, 1f);
-            prt.sizeDelta = new Vector2(196f, 46f);
+            prt.sizeDelta = new Vector2(248f, 52f);
             prt.anchoredPosition = new Vector2(-24f, -24f);
             var bg = panel.AddComponent<Image>();
-            bg.color = new Color(0.05f, 0.05f, 0.06f, 0.68f);
+            bg.color = MenuTheme.Hud;
+            UiSkin.Apply(prt);
+            var currency = new GameObject("Currency", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            currency.rectTransform.SetParent(prt, false);
+            currency.rectTransform.anchorMin = currency.rectTransform.anchorMax = new Vector2(0, .5f);
+            currency.rectTransform.anchoredPosition = new Vector2(28, 0);
+            currency.rectTransform.sizeDelta = new Vector2(26, 26);
+            currency.sprite = UiAtlas.Field("Currency");
+            currency.enabled = currency.sprite != null;
+            currency.color = MenuTheme.Ember;
+            currency.raycastTarget = false;
             bg.raycastTarget = false;
 
             var txtGo = new GameObject("Coins", typeof(RectTransform));
@@ -68,15 +78,17 @@ namespace MedusaHorror.UI
             var trt = (RectTransform)txtGo.transform;
             trt.anchorMin = Vector2.zero;
             trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(10f, 0f);
+            trt.offsetMin = new Vector2(48f, 0f);
             trt.offsetMax = new Vector2(-10f, 0f);
             _text = txtGo.AddComponent<Text>();
             _text.font = CjkFont.Get();
             _text.fontSize = 24;
             _text.alignment = TextAnchor.MiddleRight;
-            _text.color = new Color(0.95f, 0.82f, 0.45f);
+            _text.color = MenuTheme.Ember;
             _text.raycastTarget = false;
-            _text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _text.resizeTextForBestFit = true;
+            _text.resizeTextMinSize = 15;
+            _text.resizeTextMaxSize = 24;
         }
 
         void Refresh()

@@ -31,13 +31,13 @@ namespace MedusaHorror.UI
             {
                 var canvas=W2ChoicePanel.Canvas(transform,"JournalCanvas");panel=canvas.gameObject;
                 var go=new GameObject("Journal",typeof(RectTransform),typeof(Image));go.transform.SetParent(canvas,false);var rt=go.GetComponent<RectTransform>();rt.sizeDelta=new Vector2(1000,820);
-                W2ChoicePanel.Label(rt,"荒原行记 · 任务",new Vector2(0,355),new Vector2(900,60),34);
+                W2ChoicePanel.Label(rt,"任务日志",new Vector2(0,355),new Vector2(900,60),34);
                 var scrollGo=new GameObject("Scroll",typeof(RectTransform),typeof(ScrollRect));scrollGo.transform.SetParent(rt,false);var sr=scrollGo.GetComponent<RectTransform>();sr.sizeDelta=new Vector2(900,600);
-                var viewport=new GameObject("Viewport",typeof(RectTransform),typeof(Image),typeof(Mask));viewport.transform.SetParent(sr,false);var vr=viewport.GetComponent<RectTransform>();vr.anchorMin=Vector2.zero;vr.anchorMax=Vector2.one;vr.offsetMin=vr.offsetMax=Vector2.zero;viewport.GetComponent<Image>().color=new Color(.02f,.04f,.05f,.8f);viewport.GetComponent<Mask>().showMaskGraphic=true;
+                var viewport=new GameObject("Viewport",typeof(RectTransform),typeof(Image),typeof(Mask));viewport.transform.SetParent(sr,false);var vr=viewport.GetComponent<RectTransform>();vr.anchorMin=Vector2.zero;vr.anchorMax=Vector2.one;vr.offsetMin=vr.offsetMax=Vector2.zero;viewport.GetComponent<Image>().color=MenuTheme.Hud;viewport.GetComponent<Mask>().showMaskGraphic=true;
                 body=W2ChoicePanel.Label(vr,"",Vector2.zero,new Vector2(850,600),23);var br=body.rectTransform;br.anchorMin=br.anchorMax=new Vector2(.5f,1);br.pivot=new Vector2(.5f,1);body.alignment=TextAnchor.UpperLeft;
                 var fit=body.gameObject.AddComponent<ContentSizeFitter>();fit.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
                 var scroll=scrollGo.GetComponent<ScrollRect>();scroll.viewport=vr;scroll.content=br;scroll.horizontal=false;scroll.movementType=ScrollRect.MovementType.Clamped;
-                W2ChoicePanel.Choice(rt,"连接星门 · 查看结局",new Vector2(330,-355),new Vector2(300,55),ReviewGate);
+                W2ChoicePanel.Choice(rt,"连接星门 · 查看结局",new Vector2(305,-350),new Vector2(300,55),ReviewGate);
                 endingAction=rt.GetChild(rt.childCount-1).gameObject;
                 W2ChoicePanel.Choice(rt,"关闭 · I / Esc",new Vector2(0,-355),new Vector2(300,55),Close);MenuTheme.Apply(rt);
             }
@@ -94,10 +94,9 @@ namespace MedusaHorror.UI
                         (d.neonContractClaimed?"\n\n调查进展 · 追踪异星线路。":"\n\n可选调查 · 去霓虹联络台核实录音。")+StationQuestCatalog.Journal();
                 case "W4_NeonStreet":
                     string task=NeonExperience.Instance!=null?NeonExperience.Instance.CurrentObjective():"前往街区联络台了解委托。";
-                    return "霓虹街区 · 雨中的回声\n\n搜集补给，自由探索。沿南港大道进入航站楼，按 F 乘电梯到空轨站。中转站接驳免费，堡垒和异星线单程 200。\n\n"+
+                    return "霓虹街区 · 安家\n\n"+NeonExperience.MainObjective+"\n\n走访西市、北环和东码头可领 800 信用点置业补助。在整备街西侧一楼终端购房，乘住宅电梯到七层 7B。\n\n沿南港大道进入航站楼，按 F 乘电梯到空轨站。中转站接驳免费，堡垒和异星线单程 200。\n\n"+
                         (d.neonContractClaimed?"已交付 · 供电恢复。信号来自异星线路，回车站后可搭乘异星线。":!d.neonContractAccepted?"可选委托 · 到街区联络台调查反复响起的求援信号。":"可选委托 · "+task+
-                        "\n西侧供电记录 "+((d.neonRelayMask&1)!=0?"已读取":"待调查")+"  /  北侧信号记录 "+((d.neonRelayMask&2)!=0?"已读取":"待调查")+
-                        "\n清除污染体 "+((d.neonGuardMask&1)+((d.neonGuardMask>>1)&1)+((d.neonGuardMask>>2)&1))+"/3");
+                        "\n西侧供电记录 "+((d.neonRelayMask&1)!=0?"已读取":"待调查")+"  /  北侧信号记录 "+((d.neonRelayMask&2)!=0?"已读取":"待调查"));
                 case "W5_AlienGate":
                     return "异星之门 · 回声的另一端\n\n"+(d.neonContractClaimed?"和霓虹终端记录的一样，门框上的灯闪了三短一长。":"门框上的灯闪了三短一长。那是荒原的求援信号。")+
                         "\n\n"+("可选 · 点击下方连接星门查看结局，按 Esc 返回探索。交通接入点可返回中转站。");

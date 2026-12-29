@@ -21,7 +21,8 @@ namespace MedusaHorror.Gameplay
             var canvas=new GameObject("SurvivalHUD",typeof(Canvas),typeof(CanvasScaler));canvas.transform.SetParent(transform,false);canvas.GetComponent<Canvas>().renderMode=RenderMode.ScreenSpaceOverlay;canvas.GetComponent<Canvas>().sortingOrder=115;var scaler=canvas.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1920,1080);
             overlay=canvas.GetComponent<Canvas>();
             scaler.matchWidthOrHeight=.5f;
-            var panel=Box(canvas.transform,"Vitals",32,164,380,116,new Color(.025f,.032f,.04f,.83f));
+            var panel=Box(canvas.transform,"Vitals",32,164,380,116,MenuTheme.Hud);
+            UiSkin.Apply(panel);
             panel.anchorMin=panel.anchorMax=panel.pivot=new Vector2(1,0);
             panel.anchoredPosition=new Vector2(-32,32);
             string[] titles={"生命","饱食","饮水"};
@@ -31,8 +32,9 @@ namespace MedusaHorror.Gameplay
                 float y=92-i*34;
                 Label(panel,titles[i],14,y,54,TextAnchor.MiddleLeft);
                 values[i]=Label(panel,"",264,y,102,TextAnchor.MiddleRight);
-                var track=Box(panel,titles[i],76,y-6,182,12,new Color(.21f,.23f,.25f));
+                var track=Box(panel,titles[i],76,y-6,182,12,MenuTheme.Track);
                 var bar=Box(track,"Fill",0,0,0,0,colors[i]);
+                bar.GetComponent<Image>().sprite = UiAtlas.Field("Track");
                 bar.anchorMax=Vector2.one;
                 fills[i]=bar;
             }

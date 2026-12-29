@@ -45,7 +45,33 @@ namespace MedusaHorror.Gameplay
             root.transform.position = pos;
             root.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
-            switch (id)
+            if(parent.gameObject.scene.name=="W4_NeonStreet" && houseId==NeonExperience.ApartmentId)
+            {
+                string source=id=="bed"?"Bed":id=="lamp"?"Lamp":id=="plant"?"Plant 1":id=="bench"?"Table 1":id=="shelf"?"Cabinet 2":"Cabinet";
+                var art=System.Array.Find(parent.GetComponentsInChildren<MeshRenderer>(true),r=>r.name==source);
+                if(!art){Object.Destroy(root);return null;}
+                var model=new GameObject(source+" · 7B");
+                model.transform.SetParent(root.transform,false);
+                model.AddComponent<MeshFilter>().sharedMesh=art.GetComponent<MeshFilter>().sharedMesh;
+                var renderer=model.AddComponent<MeshRenderer>();
+                renderer.sharedMaterials=art.sharedMaterials;
+                model.transform.localRotation=art.transform.rotation;
+                model.transform.localScale=art.transform.lossyScale;
+                var facing=root.transform.rotation;
+                root.transform.rotation=Quaternion.identity;
+                if(id!="plant" && id!="lamp")model.transform.RotateAround(pos,Vector3.up,90);
+                var size=HouseBuildMode.FurnitureSize(id);
+                var b=renderer.bounds;
+                model.transform.localScale*=Mathf.Min(1,size.x/b.size.x,size.z/b.size.z);
+                b=renderer.bounds;
+                model.transform.position+=pos-b.center+Vector3.up*b.extents.y;
+                AddBody(root,Vector3.up*b.extents.y,b.size);
+                root.transform.rotation=facing;
+                if(id=="lamp"){
+                    var light=model.AddComponent<Light>();light.range=3;light.intensity=1.3f;light.color=new Color(1,.8f,.6f);
+                }
+            }
+            else switch (id)
             {
                 case "cabinet": BuildCabinet(root, def.color); break;
                 case "bed": BuildBed(root, def.color); break;
@@ -379,7 +405,7 @@ namespace MedusaHorror.Gameplay
                 && position.y >= b.max.y - 0.3f && position.y < b.max.y + 2f;
         }
 
-        static Vector3 FurnitureSize(string id)
+        internal static Vector3 FurnitureSize(string id)
         {
             switch (id)
             {
@@ -500,8 +526,9 @@ namespace MedusaHorror.Gameplay
                 return;
             }
 
-            Wallet.Spend(cost);
             var go = FurnitureKit.Build(def.id, transform, pos, yaw, houseId);
+            if(!go){LootToast.Show("家具资源未加载");return;}
+            Wallet.Spend(cost);
             SavePlacement(def.id, pos, yaw);
             SaveSystem.Save();
 
@@ -534,6 +561,17 @@ namespace MedusaHorror.Gameplay
                 if (!float.TryParse(parts[3], out pos.y)) continue;
                 if (!float.TryParse(parts[4], out pos.z)) continue;
                 if (!float.TryParse(parts[5], out yaw)) continue;
+                if(gameObject.scene.name=="W4_NeonStreet" && _floor && pos.y<_floor.bounds.min.y-5)
+                {
+                    bool found=false;
+                    Physics.SyncTransforms();
+                    for(float x=-34.5f;x< -32 && !found;x+=.5f)
+                        for(float z=-54;z> -60;z-=.5f){
+                            pos=new Vector3(x,houseCenter.y,z);
+                            if(CanPlace(parts[1],pos,yaw)){found=true;break;}
+                        }
+                    if(!found)continue;
+                }
                 FurnitureKit.Build(parts[1], transform, pos, yaw, houseId);
             }
         }
@@ -612,11 +650,11 @@ namespace MedusaHorror.Gameplay
 
             var font = MedusaHorror.UI.CjkFont.Get();
             _title = Text(go.transform, font, 44, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(1200f, 60f), new Color(1f, 0.85f, 0.35f));
-            _body = Text(go.transform, font, 28, TextAnchor.UpperLeft, new Vector2(0.5f, 0.5f), new Vector2(0f, -20f), new Vector2(1100f, 700f), new Color(0.92f, 0.96f, 1f));
+            _body = Text(go.transform, font, 28, TextAnchor.UpperLeft, new Vector2(0.5f, 0.5f), new Vector2(0f, -20f), new Vector2(1100f, 700f), MedusaHorror.UI.MenuTheme.Paper);
             _hint = Text(go.transform, font, 24, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(1200f, 40f), new Color(0.62f, 0.70f, 0.80f));
             _hint.text = "1-6 选择家具 · B / Esc 关闭";
 
-            MedusaHorror.UI.UiSkin.Apply(go.GetComponent<RectTransform>());
+            MedusaHorror.UI.MenuTheme.Apply(brt);
             go.SetActive(false);
         }
 

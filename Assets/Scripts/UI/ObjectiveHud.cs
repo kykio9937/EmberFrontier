@@ -20,7 +20,6 @@ namespace MedusaHorror.UI
         Text _titleText;
         Text _progressText;
         Image _barBg;
-        Image _cardBackground;
         float _visibleUntil;
         Image _barFill;
         Text _levelText;
@@ -76,8 +75,8 @@ namespace MedusaHorror.UI
             cardRt.sizeDelta = new Vector2(440f, 132f);
             cardRt.anchoredPosition = new Vector2(0f, -14f);
             var bg = cardRt.gameObject.AddComponent<Image>();
-            _cardBackground = bg;
-            bg.color = new Color(0.06f, 0.06f, 0.07f, 0.72f);
+            bg.color = MenuTheme.Hud;
+            UiSkin.Apply(cardRt);
             bg.raycastTarget = false;
 
             Font font = CjkFont.Get();
@@ -113,6 +112,7 @@ namespace MedusaHorror.UI
             _barFill = fillRt.gameObject.AddComponent<Image>();
             _barFill.color = _barColor;
             _barFill.raycastTarget = false;
+            _barFill.sprite = UiAtlas.Field("Track");
             _barFill.type = Image.Type.Filled;
             _barFill.fillMethod = Image.FillMethod.Horizontal;
             _barFill.fillAmount = 0f;
@@ -162,11 +162,9 @@ namespace MedusaHorror.UI
             var theme = SceneNoticeTheme.For(scene.name);
             _levelText.text = theme.category;
             _levelText.color = theme.accent;
-            _cardBackground.sprite = theme.Background;
-            _cardBackground.color = new Color(0.12f, 0.14f, 0.15f, 0.96f);
             _titleText.text = _title;
             _titleText.color = new Color(0.94f, 0.90f, 0.84f, 1f);
-            _barColor = theme.accent;
+            _barColor = MenuTheme.Ember;
             _barFill.color = _barColor;
             RefreshProgress();
             _group.alpha = 1f;

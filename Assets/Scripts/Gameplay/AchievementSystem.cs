@@ -214,7 +214,7 @@ namespace MedusaHorror.Gameplay
             brt.pivot = new Vector2(0.5f, 1f);
             brt.sizeDelta = new Vector2(0f, 4f);
             var bimg = bar.AddComponent<Image>();
-            bimg.color = new Color(0.32f, 0.92f, 1f);
+            bimg.color = MenuTheme.Ember;
             bimg.raycastTarget = false;
 
             var bodyGo = new GameObject("Body", typeof(RectTransform));
@@ -228,7 +228,7 @@ namespace MedusaHorror.Gameplay
             _panelBody.font = CjkFont.Get();
             _panelBody.fontSize = 22;
             _panelBody.alignment = TextAnchor.UpperLeft;
-            _panelBody.color = new Color(0.93f, 0.94f, 0.97f);
+            _panelBody.color = MenuTheme.Paper;
             _panelBody.raycastTarget = false;
             _panelBody.lineSpacing = 1.45f;
 

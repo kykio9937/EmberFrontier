@@ -1,6 +1,7 @@
 using UnityEngine;
 using MedusaHorror.Core;
 using UnityEngine.UI;
+using UnityEngine.AI;
 using System.Collections.Generic;
 using MedusaHorror.Player;
 using MedusaHorror.Gameplay;
@@ -36,6 +37,19 @@ namespace MedusaHorror.UI
         float _renderTimer,_scanTimer,_positionTimer;
         float _ortho=42,_baseOrtho=42,_zoom=1;
         int _floor=-1;
+        RectTransform _routeRoot;
+        readonly List<RectTransform> _lines=new List<RectTransform>();
+        readonly Vector3[] _corners=new Vector3[128];
+        NavMeshPath _path;
+        int _cornerCount;
+        Transform _destination;
+        Vector2 _edgePoint;
+        bool _hasEdge;
+        float _nextRoute;
+        ResidenceLift _streetLift;
+        string _routeLabel;
+        public string RouteLabel => _routeLabel;
+
         bool _visible=true,_available=true,_collapsed;
         enum Kind { Enemy, Exit, Train, Shop, Item, Mission }
         class MapIcon { public Transform target; public Image image; public Kind kind; public Monster monster; public MedusaBoss boss; }
@@ -81,12 +95,15 @@ namespace MedusaHorror.UI
         }
         void SetScene(string scene)
         {
+            _cornerCount=0;_destination=null;_nextRoute=0;_routeLabel=null;
+            _routeRoot.gameObject.SetActive(scene=="W4_NeonStreet");
             _scene=scene;_player=null;_floor=-1;_zoom=1;_scanTimer=_positionTimer=_renderTimer=0;
             ClearIcons();_location=new MapLocationResolver(scene);
+            _legend.text="绿 出口/列车 · 红 敌人\n蓝 商店 · 金 任务物品";
             _baseOrtho=scene=="W1_Hospital"?19:scene=="W3_Subway"?19:scene=="W4_NeonStreet"?48:scene=="W5_AlienGate"?50:scene=="W0_Base"?25:42;
             _ortho=_baseOrtho;_cam.orthographicSize=_ortho;
             var theme=SceneNoticeTheme.For(scene);
-            _area.color=theme.accent;_title.text="北 ↑     区域地图     M 折叠";
+            _area.color=theme.accent;_title.color=MenuTheme.Ember;_title.text="北 ↑     区域地图     M 折叠";
             _info.GetComponent<Image>().sprite=theme.Background;
             _info.GetComponent<Image>().color=new Color(0.12f,0.15f,0.16f,0.98f);
             _area.text=_location.SceneName+" / 定位中";_coordinates.text="等待玩家位置";
@@ -104,7 +121,7 @@ namespace MedusaHorror.UI
         static Text Text(string name,Transform parent,int size,Vector2 position,Vector2 dimensions)
         {
             var rt=Rect(name,parent,new Vector2(0,1),new Vector2(0,1),position,dimensions);
-            var text=rt.gameObject.AddComponent<Text>();text.font=CjkFont.Get();text.fontSize=size;text.color=new Color(0.86f,0.9f,0.91f);
+            var text=rt.gameObject.AddComponent<Text>();text.font=CjkFont.Get();text.fontSize=size;text.color=MenuTheme.Paper;
             text.alignment=TextAnchor.MiddleLeft;text.horizontalOverflow=HorizontalWrapMode.Wrap;text.raycastTarget=false;return text;
         }
         void BuildUi()
@@ -113,21 +130,28 @@ namespace MedusaHorror.UI
             var canvas=go.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=118;
             var scaler=go.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1920,1080);scaler.matchWidthOrHeight=0.5f;
             _panel=Rect("MinimapPanel",go.transform,new Vector2(0,1),new Vector2(0,1),new Vector2(24,-24),new Vector2(Width,448));
-            Image(_panel,new Color(0.025f,0.04f,0.05f,0.94f));_group=_panel.gameObject.AddComponent<CanvasGroup>();_group.interactable=_group.blocksRaycasts=false;
+            Image(_panel, MenuTheme.Hud);
+            UiSkin.Apply(_panel);
+            _group=_panel.gameObject.AddComponent<CanvasGroup>();_group.interactable=_group.blocksRaycasts=false;
             _title=Text("MapTitle",_panel,17,new Vector2(16,-4),new Vector2(256,26));
             _viewRt=Rect("View",_panel,new Vector2(0.5f,1),new Vector2(0.5f,1),new Vector2(0,-34),new Vector2(ViewSize,ViewSize));
-            _view=_viewRt.gameObject.AddComponent<RawImage>();_view.raycastTarget=false;
+            Image(_viewRt,new Color(.04f,.06f,.07f));
+            _view=Rect("FloorPlan",_viewRt,Vector2.one*.5f,Vector2.one*.5f,Vector2.zero,Vector2.one*ViewSize).gameObject.AddComponent<RawImage>();_view.raycastTarget=false;
             _viewRt.gameObject.AddComponent<RectMask2D>();
+            _routeRoot=Rect("WalkingRoute",_viewRt,Vector2.one*.5f,Vector2.one*.5f,Vector2.zero,Vector2.one*ViewSize);
             _iconRoot=Rect("Icons",_viewRt,new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),Vector2.zero,new Vector2(ViewSize,ViewSize));
             _arrow=Rect("PlayerArrow",_viewRt,new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),Vector2.zero,new Vector2(16,20));
-            Image(_arrow,new Color(1,0.94f,0.45f)).sprite=TriSprite();
+            Image(_arrow, MenuTheme.Ember).sprite = UiAtlas.Field("MapArrow") ?? TriSprite();
+            var outline=_arrow.gameObject.AddComponent<Outline>();
+            outline.effectColor=new Color(.01f,.03f,.06f,.95f);
+            outline.effectDistance=new Vector2(1.6f,-1.6f);
             _info=Rect("LocationInfo",_panel,new Vector2(0.5f,1),new Vector2(0.5f,1),new Vector2(0,-316),new Vector2(Width-16,96));
             Image(_info,new Color(0.04f,0.07f,0.08f,0.95f));
             _area=Text("SceneAndRoom",_info,18,new Vector2(10,-6),new Vector2(130,84));
             _area.alignment=TextAnchor.UpperLeft;
             _coordinates=Text("LivePosition",_info,15,new Vector2(152,-6),new Vector2(122,84));
             _coordinates.alignment=TextAnchor.UpperLeft;
-            Image(Rect("Divider",_info,new Vector2(0,1),new Vector2(0,1),new Vector2(142,-8),new Vector2(1,78)),new Color(0.4f,0.6f,0.65f,0.4f));
+            Image(Rect("Divider",_info,new Vector2(0,1),new Vector2(0,1),new Vector2(142,-8),new Vector2(1,78)),MenuTheme.Track);
             _scale=Text("Scale",_panel,15,new Vector2(16,-292),new Vector2(256,20));
             _legend=Text("Legend",_panel,14,new Vector2(12,-416),new Vector2(276,28));_legend.fontSize=13;_legend.text="绿 出口/列车 · 红 敌人\n蓝 商店 · 金 任务物品";
         }
@@ -139,6 +163,32 @@ namespace MedusaHorror.UI
             _cam.allowHDR=_cam.allowMSAA=false;_cam.transform.rotation=Quaternion.Euler(90,0,0);
             _rt=new RenderTexture(320,320,16,RenderTextureFormat.ARGB32){name="LevelMinimapRT"};_rt.Create();_cam.targetTexture=_rt;_view.texture=_rt;
         }
+        void FrameFloor()
+        {
+            var frame=_view.rectTransform;
+            if(_scene!="W4_NeonStreet" || _floor<2)
+            {
+                frame.anchoredPosition=Vector2.zero;
+                frame.sizeDelta=Vector2.one*ViewSize;
+                _view.uvRect=new Rect(0,0,1,1);
+                _view.color=Color.white;
+                return;
+            }
+            // Crop only the base image. Markers share the camera coordinates.
+            var origin=new Vector2(-31.68f,_floor==3?-61.38f:-58f);
+            var extent=new Vector2(3.78f,_floor==3?2.01f:5.39f);
+            var center=new Vector2(_playerPos.x,_playerPos.z);
+            if(_ortho>=6)center=origin;
+            _mapCenter.x=center.x;
+            _mapCenter.z=center.y;
+            var min=Vector2.Max(Vector2.zero,Vector2.one*.5f+(origin-extent-center)/(2*_ortho));
+            var max=Vector2.Min(Vector2.one,Vector2.one*.5f+(origin+extent-center)/(2*_ortho));
+            _view.uvRect=RectFromCorners(min,max);
+            frame.sizeDelta=(max-min)*ViewSize;
+            frame.anchoredPosition=(min+max-Vector2.one)*(.5f*ViewSize);
+            _view.color=new Color(.64f,.71f,.76f);
+        }
+        static Rect RectFromCorners(Vector2 min,Vector2 max)=>new Rect(min,max-min);
         void PreRender()
         {
             _savedFog=RenderSettings.fog;_savedAmbMode=RenderSettings.ambientMode;_savedAmb=RenderSettings.ambientLight;_fogSaved=true;
@@ -177,27 +227,138 @@ namespace MedusaHorror.UI
             _arrow.localRotation=Quaternion.Euler(0,0,-_player.eulerAngles.y);
             _renderTimer-=Time.unscaledDeltaTime;
             int floor=_scene=="W1_Hospital"?(_playerPos.y>=13.5f?2:_playerPos.y>=6.5f?1:0):_scene=="W4_NeonStreet"&&MapLocationResolver.OnPlatform(_playerPos)?1:0;
-            if(floor!=_floor){_floor=floor;_scanTimer=_renderTimer=0;}
+            if(_scene=="W4_NeonStreet" && MapLocationResolver.InResidence(_playerPos))
+                floor=_playerPos.y>=24.5f?3:2;
+            if(floor!=_floor)
+            {
+                _floor=floor;_scanTimer=_renderTimer=_positionTimer=0;
+                if(_scene=="W4_NeonStreet")
+                {
+                    _baseOrtho=floor>=2?7:floor==1?24:32;
+                    Zoom(1);
+                    _legend.text=floor>=2?"绿 楼梯 / 电梯    蓝 储物 / 休息    金 任务":"金 主线 / 补给    绿 交通    蓝 商店";
+                }
+            }
             if(_renderTimer<=0)
             {
-                _renderTimer=MapRefreshInterval;_mapCenter=_playerPos;
-                float y=_scene=="W4_NeonStreet"&&_playerPos.z< -100?(_floor==1?23f:6f):_scene=="W0_Base"?_playerPos.y+6.5f:_scene=="W4_NeonStreet"&&CurrentArea=="霓虹公寓 7B"?3f:_scene=="W1_Hospital"?(_floor==0?4.4f:_floor==1?12.6f:25):_scene=="W3_Subway"?Mathf.Max(3.75f,_playerPos.y+2.5f):_playerPos.y+45;
+                _renderTimer=MapRefreshInterval;_mapCenter=_playerPos;FrameFloor();
+                float y=_scene=="W4_NeonStreet"?(_floor==3?27f:_floor==2?24.5f:_floor==1?23f:_playerPos.y+3.6f):_scene=="W0_Base"?_playerPos.y+6.5f:_scene=="W1_Hospital"?(_floor==0?4.4f:_floor==1?12.6f:25):_scene=="W3_Subway"?Mathf.Max(3.75f,_playerPos.y+2.5f):_playerPos.y+45;
+                _cam.farClipPlane=_scene=="W4_NeonStreet"?(_floor>=2?2.8f:_floor==1?6:9):160;
                 _cam.transform.position=new Vector3(_mapCenter.x,y,_mapCenter.z);
                 try{PreRender();_cam.Render();}finally{PostRender();}
             }
             float ppm=ViewSize/(_ortho*2);
             _arrow.anchoredPosition=new Vector2((_playerPos.x-_mapCenter.x)*ppm,(_playerPos.z-_mapCenter.z)*ppm);
             _scanTimer-=Time.unscaledDeltaTime;if(_scanTimer<=0){_scanTimer=.5f;ScanTargets();}
+            if(_scene=="W4_NeonStreet")DrawRoute(ppm);
             UpdateIconPositions();
+        }
+        void DrawRoute(float ppm)
+        {
+            var city=NeonExperience.Instance;
+            var goal=_floor==0 && city ? city.MainTarget : null;
+            if(!ReferenceEquals(_destination,goal) || Time.unscaledTime>=_nextRoute)
+            {
+                _nextRoute=Time.unscaledTime+.45f;
+                _destination=goal;
+                _cornerCount=0;
+                _routeLabel=null;
+                if(goal)
+                {
+                    var point=goal.GetComponent<NeonMissionPoint>();
+                    var approach=point?goal.position-Vector3.forward*1.55f:goal.position+Vector3.right*1.65f;
+                    string name=point?point.label:"7B 购房终端";
+                    if(_path==null)_path=new NavMeshPath();
+                    if(NavMesh.SamplePosition(_playerPos,out var start,1.5f,NavMesh.AllAreas)
+                        && NavMesh.SamplePosition(approach,out var end,1.2f,NavMesh.AllAreas)
+                        && NavMesh.CalculatePath(start.position,end.position,NavMesh.AllAreas,_path)
+                        && _path.status==NavMeshPathStatus.PathComplete)
+                    {
+                        _cornerCount=_path.GetCornersNonAlloc(_corners);
+                        if(_cornerCount==_corners.Length)_cornerCount=0;
+                    }
+                    float distance=0;
+                    for(int i=1;i<_cornerCount;i++)distance+=Vector3.Distance(_corners[i-1],_corners[i]);
+                    _routeLabel=Vector3.Distance(goal.position,_playerPos)<2.3f ? name+" · 按 F" :
+                        _cornerCount>1 ? name+" · 步行 "+Mathf.CeilToInt(distance)+" m" : name+" · 目标方向";
+                }
+            }
+            string title=_routeLabel;
+            if(title==null && _floor==0 && _streetLift && NeonExperience.ApartmentOwned &&
+                (_streetLift.landing-_playerPos).sqrMagnitude<64)
+                title="住宅电梯 · 前往七层 7B";
+            _title.text=title??(_floor==2?"七层 7B · 客厅与玄关":_floor==3?"七层 7B · 夹层卧室":"北 ↑     区域地图     M 折叠");
+            _title.color=title!=null?new Color(1,.83f,.4f):new Color(.86f,.9f,.91f);
+            _hasEdge=false;
+            int count=0;
+            var a=_arrow.anchoredPosition;
+            for(int i=1;i<_cornerCount;i++)
+            {
+                Vector3 offset=_corners[i]-_mapCenter;
+                var b=new Vector2(offset.x,offset.z)*ppm;
+                const float limit=ViewSize*.5f-12;
+                if(Mathf.Max(Mathf.Abs(b.x),Mathf.Abs(b.y))>limit)
+                {
+                    var delta=b-a;
+                    float t=1;
+                    if(Mathf.Abs(b.x)>limit)t=Mathf.Min(t,(Mathf.Sign(b.x)*limit-a.x)/delta.x);
+                    if(Mathf.Abs(b.y)>limit)t=Mathf.Min(t,(Mathf.Sign(b.y)*limit-a.y)/delta.y);
+                    _edgePoint=b=a+delta*t;
+                    _hasEdge=true;
+                }
+                var d=b-a;
+                if(d.sqrMagnitude>1)
+                {
+                    if(count==_lines.Count)
+                    {
+                        var segment=Rect("Route",_routeRoot,Vector2.one*.5f,Vector2.one*.5f,Vector2.zero,Vector2.zero);
+                        Image(segment,new Color(1,.77f,.24f,.94f));
+                        _lines.Add(segment);
+                    }
+                    var line=_lines[count++];
+                    line.gameObject.SetActive(true);
+                    line.anchoredPosition=(a+b)*.5f;
+                    line.sizeDelta=new Vector2(d.magnitude+1,3);
+                    line.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);
+                }
+                if(_hasEdge)break;
+                a=b;
+            }
+            for(int i=count;i<_lines.Count;i++)_lines[i].gameObject.SetActive(false);
         }
         void ClearIcons(){foreach(var icon in _icons)if(icon.image!=null)Destroy(icon.image.gameObject);_icons.Clear();}
         void ScanTargets()
         {
             var targets=new Dictionary<Transform,Kind>();
+            if(_scene=="W4_NeonStreet" && _floor>=2)
+            {
+                foreach(var stairs in FindObjectsOfType<ResidenceStairs>())
+                    if(stairs.upper==(_floor==3))targets[stairs.transform]=Kind.Exit;
+                if(_floor==3)
+                {
+                    foreach(var bed in FindObjectsOfType<HouseSavePoint>())targets[bed.transform]=Kind.Shop;
+                }
+                else
+                {
+                    foreach(var lift in FindObjectsOfType<ResidenceLift>())if(lift.upper)targets[lift.transform]=Kind.Exit;
+                    foreach(var box in FindObjectsOfType<HouseStorage>())targets[box.transform]=Kind.Shop;
+                    foreach(var travel in FindObjectsOfType<FastTravelPoint>())targets[travel.transform]=Kind.Train;
+                    foreach(var npc in FindObjectsOfType<NpcQuestGiver>())
+                        if(npc.GetComponentInParent<HouseBuildMode>() && npc.def!=null && !QuestSystem.Claimed(npc.def.id))targets[npc.transform]=Kind.Item;
+                }
+                SyncIcons(targets);
+                return;
+            }
             foreach(var p in FindObjectsOfType<ExitPortal>())targets[p.transform]=Kind.Exit;
             foreach(var p in FindObjectsOfType<BasePortal>())targets[p.transform]=Kind.Exit;
             foreach(var p in FindObjectsOfType<WorldTravelPoint>())targets[p.transform]=Kind.Exit;
             foreach(var p in FindObjectsOfType<CombatViewTraining>())targets[p.transform]=Kind.Shop;
+            foreach(var lift in FindObjectsOfType<ResidenceLift>())
+                if(!lift.upper && _floor==0 && NeonExperience.ApartmentOwned)
+                {
+                    _streetLift=lift;
+                    targets[lift.transform]=Kind.Exit;
+                }
             foreach(var lift in FindObjectsOfType<SkyportLift>())if(lift.upper==(_floor==1))targets[lift.transform]=lift.upper?Kind.Exit:Kind.Train;
             if(_scene!="W4_NeonStreet"||_floor==1)
                 foreach(var p in FindObjectsOfType<TrainBoardPoint>())targets[p.transform]=Kind.Train;
@@ -209,6 +370,11 @@ namespace MedusaHorror.UI
                 if(p.IsCurrentTarget)targets[p.transform]=Kind.Item;
                 else if(p.id==0)targets[p.transform]=Kind.Shop;
                 else if(p.HasSupply)targets[p.transform]=Kind.Item;
+            if (_scene == "W4_NeonStreet" && _floor == 0 && NeonExperience.Instance)
+            {
+                var target = NeonExperience.Instance.MainTarget;
+                if (target) targets[target] = Kind.Mission;
+            }
             foreach(var p in FindObjectsOfType<TrainRelayPoint>())if(p.CanInteract)targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<ShopPoint>())targets[p.transform]=Kind.Shop;
             foreach(var p in FindObjectsOfType<NpcQuestGiver>())if(QuestSystem.Ready(p.def.id))targets[p.transform]=Kind.Item;
@@ -232,6 +398,16 @@ namespace MedusaHorror.UI
             foreach(var p in FindObjectsOfType<HospitalExploration>())targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<Monster>())if(!p.IsDead)targets[p.transform]=Kind.Enemy;
             foreach(var p in FindObjectsOfType<MedusaBoss>())if(!p.IsDead)targets[p.transform]=Kind.Enemy;
+            if(_scene=="W4_NeonStreet")
+            {
+                foreach(var key in new List<Transform>(targets.Keys))
+                    if(key.GetComponentInParent<HouseBuildMode>() || MapLocationResolver.OnPlatform(key.position)!=(_floor==1))
+                        targets.Remove(key);
+            }
+            SyncIcons(targets);
+        }
+        void SyncIcons(Dictionary<Transform,Kind> targets)
+        {
             // 保留现有图标，只增删目标变化项。
             for(int i=_icons.Count-1;i>=0;i--)
             {
@@ -245,7 +421,7 @@ namespace MedusaHorror.UI
         void AddIcon(Transform target,Kind kind)
         {
             bool boss=target.GetComponent<MedusaBoss>()!=null||(target.GetComponent<SiegeEnemy>()!=null&&target.GetComponent<SiegeEnemy>().boss);
-            float size=kind==Kind.Enemy?(boss?18:12):13;
+            float size=_scene=="W4_NeonStreet"?(kind==Kind.Mission?17:kind==Kind.Item?9:11):kind==Kind.Enemy?(boss?18:12):13;
             var rt=Rect(kind+"Icon",_iconRoot,new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),Vector2.zero,new Vector2(size,size));
             Color color=kind==Kind.Enemy?new Color(1,0.25f,0.22f):kind==Kind.Shop?new Color(0.3f,0.7f,1):(kind==Kind.Item||kind==Kind.Mission)?new Color(1,0.8f,0.25f):new Color(0.3f,1,0.55f);
             var image=Image(rt,color);image.sprite=kind==Kind.Exit||kind==Kind.Train?TriSprite():DotSprite();
@@ -262,6 +438,12 @@ namespace MedusaHorror.UI
                 bool outside=Mathf.Abs(p.x)>half||Mathf.Abs(p.y)>half;
                 // 仅导航目标贴边，远处敌人与物品不挤在边框上。
                 bool navigation=icon.kind==Kind.Exit||icon.kind==Kind.Train||icon.kind==Kind.Mission||(icon.kind==Kind.Enemy&&Vector3.Distance(pos,_playerPos)<150);
+                if(_scene=="W4_NeonStreet")
+                {
+                    if(_floor==0 && icon.kind==Kind.Exit && NeonExperience.Instance && NeonExperience.Instance.MainTarget)navigation=false;
+                    if(icon.target==_destination && outside && _hasEdge)p=_edgePoint;
+                    if(icon.kind==Kind.Mission)icon.image.sprite=outside?TriSprite():DotSprite();
+                }
                 if(outside&&!navigation){icon.image.enabled=false;continue;}
                 if(outside)p*=half/Mathf.Max(Mathf.Abs(p.x),Mathf.Abs(p.y));
                 icon.image.rectTransform.anchoredPosition=p;

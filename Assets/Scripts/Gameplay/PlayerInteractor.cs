@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using MedusaHorror.Player;
 using UnityEngine;
+using MedusaHorror.UI;
 using UnityEngine.UI;
 
 namespace MedusaHorror.Gameplay
@@ -106,6 +107,7 @@ namespace MedusaHorror.Gameplay
                 if (c == null) continue;
                 var d = c.GetComponentInParent<IInteractable>();
                 if (d == null || !d.CanInteract) continue;
+                if (d is ResidenceLift lift && c.transform != lift.transform) continue;
                 if (d is W1ObjectivePickup || d is IsolationConsole || d is FacilityDoor)
                 {
                     var cam=Camera.main;
@@ -142,8 +144,9 @@ namespace MedusaHorror.Gameplay
                 if (!HasLineOfSight(origin, c, d)) continue;
                 float dist = Vector3.Distance(origin,c.ClosestPoint(origin));
                 // 公寓里床沿、收纳箱和接驳机距离很近，优先响应正前方的物件。
-                if (gameObject.scene.name == "W4_NeonStreet" && c.GetComponentInParent<HouseBuildMode>() && to.sqrMagnitude > .01f)
+                if (gameObject.scene.name == "W4_NeonStreet" && (d is HousePurchase || d is ResidenceLift || c.GetComponentInParent<HouseBuildMode>()) && to.sqrMagnitude > .01f)
                     dist += 1.6f * (1f - Vector3.Dot(fwd, to.normalized));
+                if((d is HousePurchase || d is ResidenceLights) && Vector3.Dot(fwd,to.normalized)>.94f)return d;
                 if (dist < bestDist) { bestDist = dist; best = d; }
             }
             return best;
@@ -159,6 +162,9 @@ namespace MedusaHorror.Gameplay
             {
                 if (hit.transform.IsChildOf(transform)) continue;
                 if (hit.collider.GetComponentInParent<IInteractable>() == interactable) continue;
+#if UNITY_EDITOR
+                if(InputReader.debugOverrideEnabled && input.InteractPressed)Debug.Log("BLOCKED "+candidate.name+" by "+hit.collider.name);
+#endif
                 return false;
             }
             return true;
@@ -177,10 +183,10 @@ namespace MedusaHorror.Gameplay
             scaler.matchWidthOrHeight = 0.5f;
             var card=new GameObject("FocusedItemCard",typeof(RectTransform),typeof(Image));
             itemCard=card.GetComponent<RectTransform>();itemCard.SetParent(canvasGo.transform,false);
-            itemCard.sizeDelta=new Vector2(280,88);card.GetComponent<Image>().color=new Color(0.025f,0.045f,0.055f,0.94f);card.GetComponent<Image>().raycastTarget=false;
-            var outline=card.AddComponent<Outline>();outline.effectColor=new Color(0.4f,0.65f,0.68f,0.9f);outline.effectDistance=Vector2.one;
-            itemName=CardText("ItemName",itemCard,23,new Vector2(0,16),new Color(0.94f,0.96f,0.96f));
-            itemAction=CardText("PickupAction",itemCard,19,new Vector2(0,-18),new Color(0.65f,0.88f,0.84f));card.SetActive(false);
+            itemCard.sizeDelta=new Vector2(280,88);card.GetComponent<Image>().color=MenuTheme.Hud;card.GetComponent<Image>().raycastTarget=false;
+            UiSkin.Apply(itemCard);
+            itemName=CardText("ItemName",itemCard,23,new Vector2(0,16),MenuTheme.Paper);
+            itemAction=CardText("PickupAction",itemCard,19,new Vector2(0,-18),MenuTheme.Ember);card.SetActive(false);
 
             // 背景条
             var bgGo = new GameObject("HintBg", typeof(RectTransform));

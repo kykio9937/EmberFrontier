@@ -133,6 +133,11 @@ namespace MedusaHorror.Core
             var player=UnityEngine.Object.FindObjectOfType<ThirdPersonController>();if(player==null)return false;
             var layout=UnityEngine.Object.FindObjectOfType<FortressLayout>();
             var restoredPosition=layout!=null?layout.ResolveCheckpoint(r.position,r.layoutRevision):r.position;
+            if(r.scene=="W4_NeonStreet" && r.label=="公寓休息" && restoredPosition.y<5 && NeonExperience.ApartmentOwned)
+            {
+                var entry=UnityEngine.Object.FindObjectsOfType<ResidenceLift>().FirstOrDefault(l=>l.upper);
+                if(entry)restoredPosition=entry.landing;
+            }
             if(r.scene=="W4_NeonStreet" && restoredPosition.z< -126)
             {
                 // 旧版站台已后移。只迁移不再有可走地面的存档，并保留所在楼层。

@@ -66,20 +66,21 @@ namespace MedusaHorror.UI
             prt.pivot = new Vector2(0f, 1f);
             prt.sizeDelta = new Vector2(310f, 250f);
             prt.anchoredPosition = new Vector2(24f, -486f);
-            var bg=panel.AddComponent<Image>();bg.color=new Color(.025f,.04f,.05f,.85f);bg.raycastTarget=false;
+            var bg=panel.AddComponent<Image>();bg.color=MenuTheme.Hud;bg.raycastTarget=false;
+            UiSkin.Apply(prt);
 
             var txtGo = new GameObject("Quests", typeof(RectTransform));
             txtGo.transform.SetParent(panel.transform, false);
             var trt = (RectTransform)txtGo.transform;
             trt.anchorMin = Vector2.zero;
             trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(6f, 6f);
-            trt.offsetMax = new Vector2(-6f, -6f);
+            trt.offsetMin = new Vector2(14f, 12f);
+            trt.offsetMax = new Vector2(-14f, -12f);
             _text = txtGo.AddComponent<Text>();
             _text.font = CjkFont.Get();
             _text.fontSize = 19;
             _text.alignment = TextAnchor.UpperLeft;
-            _text.color = new Color(0.88f, 0.86f, 0.80f, 0.95f);
+            _text.color = MenuTheme.Paper;
             _text.raycastTarget = false;
             _text.horizontalOverflow = HorizontalWrapMode.Wrap;
             _text.verticalOverflow = VerticalWrapMode.Truncate;
@@ -110,6 +111,7 @@ namespace MedusaHorror.UI
             {
                 if(world=="W4_NeonStreet")
                 {
+                    _sb.AppendLine(NeonExperience.MainObjective);
                     var area=LevelMinimap.Instance?.CurrentArea;
                     if(TrainRide.Instance&&TrainRide.Instance.Riding)
                         _sb.AppendLine(TrainRide.Instance.RelayFault?"配电故障 · 靠近配电箱按 F 检修":"空轨行驶中 · 等待到站");

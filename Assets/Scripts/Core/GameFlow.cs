@@ -206,9 +206,9 @@ namespace MedusaHorror.Core
             btn2.interactable=checkpoint;
             if(!checkpoint)btn2Label.text="暂无检查点";
             Color accent=petrify?new Color(.57f,.86f,1):new Color(1,.51f,.37f);
-            card.color=new Color(.035f,.052f,.07f,.98f);
+            card.color=MenuTheme.Panel;
             titleText.color=accent;
-            hintText.color=new Color(.82f,.88f,.94f);
+            hintText.color=MenuTheme.Secondary;
             btn1.image.color=petrify?new Color(.13f,.36f,.5f):new Color(.55f,.19f,.14f);
             vignette.color=petrify?new Color(.09f,.15f,.2f,0):new Color(.14f,.025f,.03f,0);
             var player = Object.FindObjectOfType<ThirdPersonController>();
