@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 using MedusaHorror.Player;
 using MedusaHorror.Core;
 using MedusaHorror.UI;
@@ -181,9 +182,35 @@ public class IsolationRoute:MonoBehaviour{
      else if(bend)guideText=label+" · "+heading+" "+dir.magnitude.ToString("F1")+" 米至转角";
      else guideText=label+" · "+heading+" "+distance.ToString("F1")+" 米";
  }
- void OnGUI(){
-     if(!hero||InputReader.blocked||SceneLoader.IsLoading||TrialAwakening.Playing||string.IsNullOrEmpty(guideText))return;
-     GUI.Box(new Rect(Screen.width/2-138,32,276,29),guideText);
+ Text guideLabel;
+ void OnDisable(){if(guideLabel)guideLabel.transform.parent.gameObject.SetActive(false);}
+ void LateUpdate(){
+     bool visible=hero&&!InputReader.blocked&&!SceneLoader.IsLoading&&!TrialAwakening.Playing&&!string.IsNullOrEmpty(guideText);
+     if(!visible&&!guideLabel)return;
+     if(!guideLabel){
+         var canvas=new GameObject("RouteCanvas",typeof(Canvas),typeof(CanvasScaler));
+         canvas.transform.SetParent(transform,false);
+         canvas.GetComponent<Canvas>().renderMode=RenderMode.ScreenSpaceOverlay;
+         canvas.GetComponent<Canvas>().sortingOrder=116;
+         var scaler=canvas.GetComponent<CanvasScaler>();
+         scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
+         scaler.referenceResolution=new Vector2(1920,1080);
+         scaler.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;
+         var panel=new GameObject("Route",typeof(RectTransform),typeof(Image)).GetComponent<RectTransform>();
+         panel.SetParent(canvas.transform,false);
+         panel.anchorMin=panel.anchorMax=new Vector2(.5f,1);
+         panel.anchoredPosition=new Vector2(0,-64);
+         panel.sizeDelta=new Vector2(600,48);
+         panel.GetComponent<Image>().color=MenuTheme.Hud;
+         panel.GetComponent<Image>().raycastTarget=false;
+         UiSkin.Apply(panel);
+         guideLabel=W2ChoicePanel.Label(panel,"",Vector2.zero,new Vector2(570,44),20);
+         guideLabel.alignment=TextAnchor.MiddleCenter;
+         guideLabel.color=MenuTheme.Paper;
+     }
+     var card=guideLabel.transform.parent.gameObject;
+     if(card.activeSelf!=visible)card.SetActive(visible);
+     if(visible)guideLabel.text=guideText;
  }
 }
 }

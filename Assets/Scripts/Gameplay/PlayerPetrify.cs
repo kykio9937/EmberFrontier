@@ -283,6 +283,7 @@ namespace MedusaHorror.Gameplay
             gazeFillRect.offsetMax = new Vector2(1f, -1f);
             gazeFill = fillGo.AddComponent<Image>();
             gazeFill.raycastTarget = false;
+            gazeFill.sprite = MedusaHorror.UI.UiAtlas.Field("Track");
             gazeFill.color = new Color(0.72f, 0.74f, 0.68f, 0.95f);
 
             // 状态文字
@@ -348,6 +349,7 @@ namespace MedusaHorror.Gameplay
             struggleFillRect.offsetMax = new Vector2(2f, -2f);
             struggleFill = sFillGo.AddComponent<Image>();
             struggleFill.raycastTarget = false;
+            struggleFill.sprite = MedusaHorror.UI.UiAtlas.Field("Track");
             struggleFill.color = new Color(0.98f, 0.82f, 0.36f, 0.96f);
 
             // 自动解脱倒计时条
@@ -363,6 +365,7 @@ namespace MedusaHorror.Gameplay
             autoFillRect.offsetMax = new Vector2(-1f, -1f);
             autoFill = aFillGo.AddComponent<Image>();
             autoFill.raycastTarget = false;
+            autoFill.sprite = MedusaHorror.UI.UiAtlas.Field("Track");
             autoFill.color = new Color(0.62f, 0.66f, 0.70f, 0.8f);
 
             var cntGo = new GameObject("Count", typeof(RectTransform));

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using MedusaHorror.Player;
 using UnityEngine;
+using MedusaHorror.UI;
 using UnityEngine.UI;
 
 namespace MedusaHorror.Gameplay
@@ -177,10 +178,10 @@ namespace MedusaHorror.Gameplay
             scaler.matchWidthOrHeight = 0.5f;
             var card=new GameObject("FocusedItemCard",typeof(RectTransform),typeof(Image));
             itemCard=card.GetComponent<RectTransform>();itemCard.SetParent(canvasGo.transform,false);
-            itemCard.sizeDelta=new Vector2(280,88);card.GetComponent<Image>().color=new Color(0.025f,0.045f,0.055f,0.94f);card.GetComponent<Image>().raycastTarget=false;
-            var outline=card.AddComponent<Outline>();outline.effectColor=new Color(0.4f,0.65f,0.68f,0.9f);outline.effectDistance=Vector2.one;
-            itemName=CardText("ItemName",itemCard,23,new Vector2(0,16),new Color(0.94f,0.96f,0.96f));
-            itemAction=CardText("PickupAction",itemCard,19,new Vector2(0,-18),new Color(0.65f,0.88f,0.84f));card.SetActive(false);
+            itemCard.sizeDelta=new Vector2(280,88);card.GetComponent<Image>().color=MenuTheme.Hud;card.GetComponent<Image>().raycastTarget=false;
+            UiSkin.Apply(itemCard);
+            itemName=CardText("ItemName",itemCard,23,new Vector2(0,16),MenuTheme.Paper);
+            itemAction=CardText("PickupAction",itemCard,19,new Vector2(0,-18),MenuTheme.Ember);card.SetActive(false);
 
             // 背景条
             var bgGo = new GameObject("HintBg", typeof(RectTransform));

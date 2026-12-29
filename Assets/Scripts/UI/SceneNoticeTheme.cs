@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 namespace MedusaHorror.UI
 {
     public sealed class SceneNoticeTheme
@@ -6,6 +7,20 @@ namespace MedusaHorror.UI
         public string key,category;
         public Color accent;
         public Sprite Background => Resources.Load<Sprite>("UI/SceneNotices/"+key);
+        public void SetFrame(Image frame, bool compact)
+        {
+            string asset = compact && key == "Wasteland" ? "RustBar" : key;
+            frame.sprite = UiAtlas.Field(asset) ?? UiAtlas.Frame;
+            frame.type = Image.Type.Sliced;
+            frame.pixelsPerUnitMultiplier = compact ? 10f : 5f;
+            // 让装饰角留在内容区以外，避免压住地图图例与底部操作。
+            float margin = compact ? 12f : 18f;
+            frame.rectTransform.offsetMin = -Vector2.one * margin;
+            frame.rectTransform.offsetMax = Vector2.one * margin;
+            frame.color = Color.Lerp(Color.white, accent, .28f);
+            frame.raycastTarget = false;
+        }
+
         public static SceneNoticeTheme For(string scene)
         {
             switch(scene)

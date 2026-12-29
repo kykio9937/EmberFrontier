@@ -67,7 +67,7 @@ namespace MedusaHorror.UI
             n.group.alpha=0;n.group.interactable=n.group.blocksRaycasts=false;
             ImagePart("Shade",rt,new Color(0.015f,0.02f,0.025f,0.94f));
             n.backdrop=ImagePart("SceneMaterial",rt,Color.white);
-            n.frame=ImagePart("AssetFrame",rt,Color.white);n.frame.sprite=UiAtlas.Frame;n.frame.type=Image.Type.Sliced;
+            n.frame=ImagePart("AssetFrame",rt,Color.white);
             n.accent=ImagePart("Accent",rt,Color.white);
             var line=n.accent.rectTransform;line.anchorMin=new Vector2(0,0);line.anchorMax=new Vector2(0,1);line.offsetMin=Vector2.zero;line.offsetMax=new Vector2(3,0);
             n.label=TextPart("Category",rt,16,28,14,size.x-56,22,centered);
@@ -91,9 +91,13 @@ namespace MedusaHorror.UI
         }
         void ApplyTheme(Notice n)
         {
-            var theme=SceneNoticeTheme.For(_scene);n.backdrop.sprite=theme.Background;n.backdrop.color=new Color(1,1,1,0.22f);
-            n.frame.color=theme.accent*new Color(1,1,1,0.55f);n.accent.color=theme.accent;n.label.color=theme.accent;n.label.text=theme.category;
-            n.title.color=Color.Lerp(Color.white,theme.accent,0.16f);n.sub.color=new Color(0.83f,0.85f,0.84f);
+            var theme=SceneNoticeTheme.For(_scene);n.backdrop.sprite=theme.Background;n.backdrop.color=new Color(1,1,1,0.14f);
+            theme.SetFrame(n.frame, true);
+            n.accent.color = MenuTheme.Ember;
+            n.label.color = theme.accent;
+            n.label.text = theme.category;
+            n.title.color = MenuTheme.Paper;
+            n.sub.color = MenuTheme.Secondary;
         }
         static void Push(Notice n,string title,string sub,float hold)
         {

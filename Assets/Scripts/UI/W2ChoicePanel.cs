@@ -35,7 +35,7 @@ namespace MedusaHorror.UI
         }
         public static RectTransform Canvas(Transform parent,string name)
         {
-            EnsureEvents();var go=new GameObject(name,typeof(RectTransform),typeof(UnityEngine.Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));go.transform.SetParent(parent,false);go.GetComponent<UnityEngine.Canvas>().renderMode=RenderMode.ScreenSpaceOverlay;go.GetComponent<UnityEngine.Canvas>().sortingOrder=520;var s=go.GetComponent<CanvasScaler>();s.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;s.referenceResolution=new Vector2(1920,1080);return go.GetComponent<RectTransform>();
+            EnsureEvents();var go=new GameObject(name,typeof(RectTransform),typeof(UnityEngine.Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));go.transform.SetParent(parent,false);go.GetComponent<UnityEngine.Canvas>().renderMode=RenderMode.ScreenSpaceOverlay;go.GetComponent<UnityEngine.Canvas>().sortingOrder=520;var s=go.GetComponent<CanvasScaler>();s.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;s.referenceResolution=new Vector2(1920,1080);s.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;return go.GetComponent<RectTransform>();
         }
         public static Text Label(Transform parent,string text,Vector2 position,Vector2 size,int font=24)
         {
@@ -43,7 +43,7 @@ namespace MedusaHorror.UI
         }
         public static Button Choice(Transform parent,string text,Vector2 position,Vector2 size,Action action)
         {
-            var go=new GameObject(text,typeof(RectTransform),typeof(Image),typeof(Button));go.transform.SetParent(parent,false);var rt=go.GetComponent<RectTransform>();rt.sizeDelta=size;rt.anchoredPosition=position;Label(rt,text,Vector2.zero,size-Vector2.one*20,23);var b=go.GetComponent<Button>();b.onClick.AddListener(()=>action());return b;
+            var go=new GameObject(text,typeof(RectTransform),typeof(Image),typeof(Button));go.transform.SetParent(parent,false);var rt=go.GetComponent<RectTransform>();rt.sizeDelta=size;rt.anchoredPosition=position;Label(rt,text,Vector2.zero,size-new Vector2(44,8),23);var b=go.GetComponent<Button>();b.onClick.AddListener(()=>action());return b;
         }
         void Build(string title,string[] labels,Action[] actions)
         {

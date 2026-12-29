@@ -107,7 +107,7 @@ namespace MedusaHorror.UI
 
             _levelText = MakeText(go.transform, font, 30, TextAnchor.MiddleLeft,
                 new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(36f, 200f), new Vector2(140f, 40f),
-                new Color(1f, 0.86f, 0.4f));
+                MenuTheme.Ember);
 
             // 经验条底
             var barBg = new GameObject("BarBg", typeof(RectTransform));
@@ -119,7 +119,7 @@ namespace MedusaHorror.UI
             brt.anchoredPosition = new Vector2(178f, 220f);
             brt.sizeDelta = new Vector2(300f, 14f);
             var bgImg = barBg.AddComponent<Image>();
-            bgImg.color = new Color(0.1f, 0.12f, 0.16f, 0.85f);
+            bgImg.color = MenuTheme.Hud;
 
             var barFill = new GameObject("BarFill", typeof(RectTransform));
             barFill.transform.SetParent(barBg.transform, false);
@@ -129,7 +129,8 @@ namespace MedusaHorror.UI
             frt.offsetMin = Vector2.zero;
             frt.offsetMax = Vector2.zero;
             _fill = barFill.AddComponent<Image>();
-            _fill.color = new Color(0.3f, 0.85f, 1f, 0.95f);
+            _fill.color = MenuTheme.Ember;
+            _fill.sprite = UiAtlas.Field("Track");
             _fill.type = Image.Type.Filled;
             _fill.fillMethod = Image.FillMethod.Horizontal;
             _fill.fillOrigin = 0;
@@ -137,7 +138,7 @@ namespace MedusaHorror.UI
 
             _xpText = MakeText(go.transform, font, 20, TextAnchor.MiddleLeft,
                 new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(178f, 200f), new Vector2(300f, 26f),
-                new Color(0.72f, 0.80f, 0.9f));
+                MenuTheme.Secondary);
 
             var flashGo = new GameObject("Flash", typeof(RectTransform));
             flashGo.transform.SetParent(go.transform, false);

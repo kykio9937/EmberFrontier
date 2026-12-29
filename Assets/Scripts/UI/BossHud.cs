@@ -56,6 +56,7 @@ namespace MedusaHorror.UI
             var fillGo = new GameObject("BossBarFill");
             fillGo.transform.SetParent(back.transform, false);
             _fillImage = fillGo.AddComponent<Image>();
+            _fillImage.sprite = UiAtlas.Field("Track");
             _fillImage.color = new Color(0.78f, 0.16f, 0.14f, 1f);
             _fillImage.raycastTarget = false;
             _fill = _fillImage.rectTransform;

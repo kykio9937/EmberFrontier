@@ -8,6 +8,29 @@ namespace MedusaHorror.UI
     /// </summary>
     public static class UiAtlas
     {
+        static readonly System.Collections.Generic.Dictionary<string, Sprite> FieldSprites =
+            new System.Collections.Generic.Dictionary<string, Sprite>();
+
+        public static Sprite Field(string name)
+        {
+            if (FieldSprites.TryGetValue(name, out var sprite) && sprite) return sprite;
+            sprite = Resources.Load<Sprite>("UI/FieldKit/" + name);
+            // 进度条只采样原图九宫格中心，透明外沿不参与数值长度计算。
+            if (sprite && name == "Track")
+            {
+                var rect = sprite.rect;
+                var border = sprite.border;
+                rect.xMin += border.x;
+                rect.yMin += border.y;
+                rect.xMax -= border.z;
+                rect.yMax -= border.w;
+                sprite = Sprite.Create(sprite.texture, rect, Vector2.one * .5f, sprite.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            }
+            if (sprite) FieldSprites[name] = sprite;
+            else Debug.LogWarning("[UiAtlas] 缺少 FieldKit 素材 " + name);
+            return sprite;
+        }
+
         static Sprite _frame;
         static Sprite _icon;
         static Sprite _buttonOn;

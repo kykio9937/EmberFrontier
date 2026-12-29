@@ -612,11 +612,11 @@ namespace MedusaHorror.Gameplay
 
             var font = MedusaHorror.UI.CjkFont.Get();
             _title = Text(go.transform, font, 44, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(1200f, 60f), new Color(1f, 0.85f, 0.35f));
-            _body = Text(go.transform, font, 28, TextAnchor.UpperLeft, new Vector2(0.5f, 0.5f), new Vector2(0f, -20f), new Vector2(1100f, 700f), new Color(0.92f, 0.96f, 1f));
+            _body = Text(go.transform, font, 28, TextAnchor.UpperLeft, new Vector2(0.5f, 0.5f), new Vector2(0f, -20f), new Vector2(1100f, 700f), MedusaHorror.UI.MenuTheme.Paper);
             _hint = Text(go.transform, font, 24, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(1200f, 40f), new Color(0.62f, 0.70f, 0.80f));
             _hint.text = "1-6 选择家具 · B / Esc 关闭";
 
-            MedusaHorror.UI.UiSkin.Apply(go.GetComponent<RectTransform>());
+            MedusaHorror.UI.MenuTheme.Apply(brt);
             go.SetActive(false);
         }
 
