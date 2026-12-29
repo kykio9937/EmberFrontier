@@ -16,7 +16,9 @@ namespace MedusaHorror.Player
         readonly MeleeWeapon _melee;
         readonly WeaponLoadout _loadout;
         readonly CharacterController _controller;
-        readonly InputReader _input;
+        readonly ThirdPersonController _movement;
+        float _cycle, _moving, _running;
+        public float SupportSwing => Mathf.Sin(_cycle * (2f * Mathf.PI) - .45f) * _moving * (.55f + .45f * _running);
         PlayableGraph _graph;
         AnimationMixerPlayable _mixer;
         readonly AnimationClipPlayable[] _players = new AnimationClipPlayable[14];
@@ -28,7 +30,7 @@ namespace MedusaHorror.Player
         public FirstPersonMotion(Transform parent, MeleeWeapon melee, WeaponLoadout loadout)
         {
             _melee = melee; _loadout = loadout;
-            _controller = parent.GetComponent<CharacterController>(); _input = parent.GetComponent<InputReader>();
+            _controller = parent.GetComponent<CharacterController>(); _movement = parent.GetComponent<ThirdPersonController>();
             Root = new GameObject("FirstPersonKeyframeRig").transform; Root.SetParent(parent, false);
             Right = new GameObject("RightGrip").transform; Right.SetParent(Root, false);
             Left = new GameObject("LeftGrip").transform; Left.SetParent(Root, false);
@@ -57,6 +59,17 @@ namespace MedusaHorror.Player
             if (!Ready) return;
             Root.SetPositionAndRotation(camera.transform.position, camera.transform.rotation);
             _clock += dt;
+            // 两手共用步态周期。以落地后的实际速度混合，撞墙、减速和松键不会突变握姿。
+            float speed = _controller && _controller.enabled && _controller.isGrounded
+                ? Vector3.ProjectOnPlane(_controller.velocity, Vector3.up).magnitude : 0f;
+            float walk = _movement ? _movement.walkSpeed : 1.25f;
+            float run = _movement ? _movement.runSpeed : 2.6f;
+            float pace = Mathf.InverseLerp(walk, run, speed);
+            float blend = 1f - Mathf.Exp(-10f * dt);
+            _moving = Mathf.Lerp(_moving, Mathf.InverseLerp(.08f, walk * .75f, speed), blend);
+            _running = Mathf.Lerp(_running, pace, blend);
+            float stride = Mathf.Lerp(.46f, .28f, _running);
+            _cycle = Mathf.Repeat(_cycle + dt * _moving / (2f * stride), 1f);
             int selected = 0;
             float phase = 0;
             if (_loadout.IsSwitching)
@@ -77,12 +90,15 @@ namespace MedusaHorror.Player
                 if (_melee.SwingCount > 0 && elapsed < duration)
                 { selected = 3 + step; phase = elapsed / Mathf.Max(0.05f, duration); }
                 else if (_melee.IsRecovering) { selected = 11 + step; phase = _melee.Recovery01; }
-                else if (_controller != null && new Vector2(_controller.velocity.x, _controller.velocity.z).magnitude > 0.12f)
-                    selected = _input != null && _input.RunHeld ? 2 : 1;
+                else if (_moving > .12f) selected = _running > .5f ? 2 : 1;
             }
             CurrentClip = ClipNames[selected];
 
 
+            // 保留走姿的一部分，减小跑姿原片约 36 度的腕部俯仰变化。
+            float locomotion = selected < 3 ? 1f : selected >= 11
+                ? Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.28f, .85f, phase)) : 0f;
+            float runWeight = .48f * _running;
             float total = 0;
             for (int i = 0; i < _players.Length; i++)
             {
@@ -91,14 +107,14 @@ namespace MedusaHorror.Player
                 else if (i < 3 || i == 8)
                 {
                     float length = _players[i].GetAnimationClip().length;
-                    _players[i].SetTime(_clock % Mathf.Max(length, 0.01f));
+                    _players[i].SetTime(i == 1 || i == 2 ? _cycle * length : _clock % Mathf.Max(length, 0.01f));
                 }
                 // 攻击与回收保留短暂混合，换武器在最低点切换握姿。
                 // 进入收招后提前融合步态，避免后摇结束时腕部弹回。
-                float locomotion=selected>=11?Mathf.SmoothStep(0,1,Mathf.InverseLerp(.28f,.85f,phase)):0;
-                int moving=_controller!=null && Vector3.ProjectOnPlane(_controller.velocity,Vector3.up).sqrMagnitude>.0144f
-                    ? (_input!=null && _input.RunHeld?2:1):0;
-                float target=i==selected?1-locomotion:i==moving?locomotion:0;
+                float target = i == 0 ? locomotion * (1f - _moving)
+                    : i == 1 ? locomotion * _moving * (1f - runWeight)
+                    : i == 2 ? locomotion * _moving * runWeight
+                    : i == selected ? 1f - locomotion : 0f;
                 bool swap=_loadout.IsSwitching && _loadout.SwitchHasSwapped && _loadout.SwitchElapsed<.7f+dt;
                 float rate=selected>=3 && selected<=5?32f:14f;
                 _weights[i]=_initial || swap?target:Mathf.MoveTowards(_weights[i],target,dt*rate);
