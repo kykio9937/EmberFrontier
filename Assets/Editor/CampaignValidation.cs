@@ -141,7 +141,7 @@ namespace MedusaHorror.EditorTools
                         Check(Application.CanStreamedLevelBeLoaded(CampaignRoute.City), "堡垒加入构建场景");
                         Check(UnityEngine.Object.FindObjectOfType<GuardCaptain>() != null, "主城存在可交谈保安队队长");
                         Check(UnityEngine.Object.FindObjectsOfType<Monster>().Length == 0, "堡垒作为安全主城");
-                        Check(UnityEngine.Object.FindObjectsOfType<WorldTravelPoint>().Length == 4, "主城野外、试炼、训练场、交通四个独立入口");
+                        Check(UnityEngine.Object.FindObjectsOfType<WorldTravelPoint>().Any(p=>p.trainingHub), "主城有共用试炼与训练入口");
                         Stage(5);
                     }
                 }
@@ -156,8 +156,10 @@ namespace MedusaHorror.EditorTools
                 {
                     FinishDialogue(); Check(SaveSystem.Data.captainBriefingDone, "首次对话完成记录持久化");
                     Check(UnityEngine.Object.FindObjectOfType<ThirdPersonCameraInput>().IsFirstPerson,"主城默认第一人称");
-                    var entrance=UnityEngine.Object.FindObjectsOfType<WorldTravelPoint>().Single(p=>p.destination=="W0_Base");
-                    entrance.Interact();Stage(55);
+                    var entrance=UnityEngine.Object.FindObjectsOfType<WorldTravelPoint>().Single(p=>p.trainingHub);
+                    entrance.Interact();
+                    Check(W2ChoicePanel.Instance!=null,"训练入口打开目的地选择");
+                    W2ChoicePanel.Instance.Choose(1);Stage(55);
                 }
                 else if (_stage == 55 && scene == "W0_Base" && !SceneLoader.IsLoading && elapsed > 2)
                 {
@@ -167,10 +169,10 @@ namespace MedusaHorror.EditorTools
                     var training=UnityEngine.Object.FindObjectOfType<CombatViewTraining>();Check(training!=null,"W0存在第三人称教官训练台");
                     SaveSystem.Data.level=9;training.Interact();
                     Check(!SaveSystem.Data.thirdPersonTrainingUnlocked&&!DialogueSystem.IsOpen,"9级无法解锁第三人称");
-                    SaveSystem.Data.level=10;Check(!PlayerViewMode.ThirdPersonAllowed,"10级不自动解锁第三人称");
+                    SaveSystem.Data.level=10;Check(PlayerViewMode.ThirdPersonAllowed,"10级可直接切换视角");
                     Check(UnityEngine.Object.FindObjectOfType<ThirdPersonCameraInput>().IsFirstPerson,"未训练时剑保持第一人称");
                     training.Interact();Check(DialogueSystem.IsOpen,"10级在训练台开启教官讲解");FinishDialogue();
-                    Check(SaveSystem.Data.thirdPersonTrainingUnlocked,"教官训练完成保存第三人称权限");
+                    Check(SaveSystem.Data.thirdPersonTrainingUnlocked,"保存教官教学完成记录");
                     PlayerViewMode.Toggle(UnityEngine.Object.FindObjectOfType<WeaponLoadout>());Stage(52);
                 }
                 else if (_stage == 52 && elapsed > 0.8)
@@ -180,17 +182,17 @@ namespace MedusaHorror.EditorTools
                 }
                 else if (_stage == 53 && elapsed > 2)
                 {
-                    Check(UnityEngine.Object.FindObjectOfType<ThirdPersonCameraInput>().IsFirstPerson,"第三人称切枪强制进入第一人称");
+                    Check(!UnityEngine.Object.FindObjectOfType<ThirdPersonCameraInput>().IsFirstPerson,"切枪保留第三人称");
                     var loadout=UnityEngine.Object.FindObjectOfType<WeaponLoadout>();
-                    PlayerViewMode.Toggle(loadout);Check(loadout.IsSwitching,"持枪切第三人称播放收枪换剑过渡");Stage(54);
+                    Check(loadout.Current==WeaponKind.Gun && PlayerViewMode.Toggle(loadout),"持枪可切回第一人称");Stage(54);
                 }
                 else if (_stage == 54 && elapsed > 2)
                 {
                     var loadout=UnityEngine.Object.FindObjectOfType<WeaponLoadout>();
-                    Check(loadout.Current==WeaponKind.Sword&&!UnityEngine.Object.FindObjectOfType<ThirdPersonCameraInput>().IsFirstPerson,"第三人称只保留剑");
-                    PlayerViewMode.Toggle(loadout);Stage(56);
+                    Check(loadout.Current==WeaponKind.Gun && PlayerViewMode.IsFirstPerson,"切换视角保留枪械");
+                    WeaponLoadout.debugSwitchTo=0;Stage(56);
                 }
-                else if (_stage == 56 && elapsed > 0.8)
+                else if (_stage == 56 && elapsed > 2)
                 {
                     Check(UnityEngine.Object.FindObjectOfType<ThirdPersonCameraInput>().IsFirstPerson,"剑可切回第一人称");
                     Check(UnityEngine.Object.FindObjectOfType<FirstPersonSword>().Visible,"第一人称剑模型正常显示");

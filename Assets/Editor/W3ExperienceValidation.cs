@@ -19,13 +19,20 @@ namespace MedusaHorror.EditorTools
     {
         const string Key="Medusa.W3Experience",Work=W3ExperienceSetup.Work;
         static readonly StringBuilder Report=new StringBuilder();
-        static int _stage,_checks,_errors,_warnings,_balance;
+        static int _stage,_checks,_errors,_warnings,_editorErrors,_balance;
         static double _since;static float _time;static Vector3 _platform;
         static W3ExperienceValidation()
         {
             EditorApplication.update+=Tick;EditorApplication.playModeStateChanged+=State;
             Application.logMessageReceived+=(m,s,t)=>{if(!SessionState.GetBool(Key,false)||!EditorApplication.isPlaying)return;
-                if(t==LogType.Error||t==LogType.Exception){_errors++;Report.AppendLine("ERROR "+m);}if(t==LogType.Warning){_warnings++;Report.AppendLine("WARNING "+m);}};
+                if(t==LogType.Exception && m.StartsWith("ArgumentException: The tasks argument included a null value")
+                    && s!=null && s.Contains("UnityEditor.Android.TargetScanWorker.<Stop>"))
+                {
+                    _editorErrors++;
+                    Report.AppendLine("EDITOR Android 设备扫描异常 "+m+"\n"+s);
+                }
+                else if(t==LogType.Error||t==LogType.Exception){_errors++;Report.AppendLine("ERROR "+m);}
+                if(t==LogType.Warning){_warnings++;Report.AppendLine("WARNING "+m);}};
         }
         public static void Start()
         {
@@ -39,7 +46,7 @@ namespace MedusaHorror.EditorTools
             if(!SessionState.GetBool(Key,false))return;
             if(s==PlayModeStateChange.EnteredPlayMode)
             {
-                Report.Clear();_checks=_errors=_warnings=0;SaveSystem.BeginDemo(SaveSystem.CreateNewData());
+                Report.Clear();_checks=_errors=_warnings=_editorErrors=0;SaveSystem.BeginDemo(SaveSystem.CreateNewData());
                 SaveSystem.Data.level=20;SaveSystem.Data.coins=500;SaveSystem.Data.hospitalTrainingPassed=true;SaveSystem.Data.captainBriefingDone=true;SaveSystem.Save();
                 SceneManager.LoadScene(CampaignRoute.Station);Next(0);
             }
@@ -50,7 +57,7 @@ namespace MedusaHorror.EditorTools
                     var names=File.ReadAllLines(Work+"/save-files.txt");foreach(var f in Directory.GetFiles(Application.persistentDataPath))if(!names.Contains(Path.GetFileName(f)))throw new Exception("验收未预期的新文件 "+f);
                     foreach(var n in names){string a=Work+"/SaveBackup/"+n,b=Path.Combine(Application.persistentDataPath,n);if(!File.ReadAllBytes(a).SequenceEqual(File.ReadAllBytes(b)))throw new Exception("存档恢复不一致");}
                     File.AppendAllText(Work+"/result.txt","\n正式存档与检查点逐文件核对一致。\n");EditorSceneManager.OpenScene(SessionState.GetString(Key+".scene","Assets/Scenes/W1_Hospital.unity"));
-                }finally{SessionState.SetBool(Key,false);if(Application.isBatchMode)EditorApplication.Exit(File.ReadAllText(Work+"/result.txt").Contains("错误=0")?0:1);}
+                }finally{SessionState.SetBool(Key,false);if(Application.isBatchMode)EditorApplication.Exit(_errors!=0?1:_editorErrors!=0?2:0);}
             }
         }
         static void Next(int stage){Debug.Log("W3 stage "+stage);_stage=stage;_since=EditorApplication.timeSinceStartup;}
@@ -336,6 +343,6 @@ namespace MedusaHorror.EditorTools
                 }
             }catch(Exception e){_errors++;Report.AppendLine("FAIL "+e);Finish();}
         }
-        static void Finish(){InputReader.debugOverrideEnabled=false;File.WriteAllText(Work+"/result.txt",Report+"\n通过="+_checks+" 错误="+_errors+" 警告="+_warnings);EditorApplication.isPlaying=false;}
+        static void Finish(){InputReader.debugOverrideEnabled=false;File.WriteAllText(Work+"/result.txt",Report+"\n通过="+_checks+" 错误="+_errors+" 警告="+_warnings+" 编辑器异常="+_editorErrors);EditorApplication.isPlaying=false;}
     }
 }

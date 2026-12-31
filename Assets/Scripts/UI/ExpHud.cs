@@ -5,7 +5,7 @@ using MedusaHorror.Gameplay;
 
 namespace MedusaHorror.UI
 {
-    /// <summary>左下角等级与经验条：升级时闪一下并提示解锁内容。</summary>
+    /// <summary>底部居中显示等级与经验条：升级时闪一下并提示解锁内容。</summary>
     public class ExpHud : MonoBehaviour
     {
         static ExpHud _instance;
@@ -17,6 +17,8 @@ namespace MedusaHorror.UI
         Image _flash;
         float _flashT;
         bool _shown = true;
+        int _lastLevel;
+        float _lastXp = -1f;
 
         public static ExpHud Ensure()
         {
@@ -82,13 +84,18 @@ namespace MedusaHorror.UI
             if (_levelText == null || _fill == null) return;
             int lv = Progression.Level;
             float xp = Progression.Xp;
+            // 读档和演示切换也会直接替换数据，只在数值变化时重建文字。
+            if (lv == _lastLevel && xp == _lastXp) return;
+            _lastLevel = lv;
+            _lastXp = xp;
             float need = Progression.XpToNext;
 
             _levelText.text = "Lv " + lv;
             _xpText.text = lv >= Progression.MaxLevel
                 ? "已满级"
                 : Mathf.RoundToInt(xp) + " / " + Mathf.RoundToInt(need);
-            _fill.fillAmount = lv >= Progression.MaxLevel ? 1f : Progression.Xp01;
+            float fraction = lv >= Progression.MaxLevel ? 1f : Mathf.Clamp01(xp / need);
+            _fill.rectTransform.anchorMax = new Vector2(fraction, 1f);
         }
 
         void Build()
@@ -105,50 +112,51 @@ namespace MedusaHorror.UI
 
             var font = CjkFont.Get();
 
-            _levelText = MakeText(go.transform, font, 30, TextAnchor.MiddleLeft,
-                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(36f, 200f), new Vector2(140f, 40f),
-                MenuTheme.Ember);
+            var panel = new GameObject("Experience", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            var root = panel.rectTransform;
+            root.SetParent(go.transform, false);
+            root.anchorMin = root.anchorMax = root.pivot = new Vector2(.5f, 0f);
+            root.anchoredPosition = new Vector2(0f, 24f);
+            root.sizeDelta = new Vector2(480f, 72f);
+            panel.color = MenuTheme.Hud;
+            panel.raycastTarget = false;
+            var green = new Color(.30f, .92f, .52f);
+            _levelText = MakeText(root, font, 25, TextAnchor.MiddleLeft,
+                Vector2.zero, Vector2.zero, new Vector2(18f, 48f), new Vector2(150f, 32f), green);
+            _levelText.name = "Level";
+            _levelText.fontStyle = FontStyle.Bold;
+            _xpText = MakeText(root, font, 22, TextAnchor.MiddleRight,
+                Vector2.zero, Vector2.zero, new Vector2(168f, 48f), new Vector2(294f, 32f), MenuTheme.Paper);
+            _xpText.name = "ExperienceValue";
 
-            // 经验条底
-            var barBg = new GameObject("BarBg", typeof(RectTransform));
-            barBg.transform.SetParent(go.transform, false);
-            var brt = barBg.GetComponent<RectTransform>();
-            brt.anchorMin = new Vector2(0f, 0f);
-            brt.anchorMax = new Vector2(0f, 0f);
-            brt.pivot = new Vector2(0f, 0.5f);
-            brt.anchoredPosition = new Vector2(178f, 220f);
-            brt.sizeDelta = new Vector2(300f, 14f);
-            var bgImg = barBg.AddComponent<Image>();
-            bgImg.color = MenuTheme.Hud;
+            var track = new GameObject("BarBg", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            var bar = track.rectTransform;
+            bar.SetParent(root, false);
+            bar.anchorMin = Vector2.zero;
+            bar.anchorMax = Vector2.right;
+            bar.offsetMin = new Vector2(18f, 14f);
+            bar.offsetMax = new Vector2(-18f, 26f);
+            track.color = new Color(.09f, .28f, .18f);
+            track.raycastTarget = false;
 
-            var barFill = new GameObject("BarFill", typeof(RectTransform));
-            barFill.transform.SetParent(barBg.transform, false);
-            var frt = barFill.GetComponent<RectTransform>();
-            frt.anchorMin = Vector2.zero;
-            frt.anchorMax = Vector2.one;
-            frt.offsetMin = Vector2.zero;
-            frt.offsetMax = Vector2.zero;
-            _fill = barFill.AddComponent<Image>();
-            _fill.color = MenuTheme.Ember;
-            _fill.sprite = UiAtlas.Field("Track");
-            _fill.type = Image.Type.Filled;
-            _fill.fillMethod = Image.FillMethod.Horizontal;
-            _fill.fillOrigin = 0;
-            _fill.fillAmount = 0f;
-
-            _xpText = MakeText(go.transform, font, 20, TextAnchor.MiddleLeft,
-                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(178f, 200f), new Vector2(300f, 26f),
-                MenuTheme.Secondary);
+            _fill = new GameObject("BarFill", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            var fill = _fill.rectTransform;
+            fill.SetParent(bar, false);
+            fill.anchorMin = Vector2.zero;
+            fill.anchorMax = Vector2.up;
+            fill.offsetMin = fill.offsetMax = Vector2.zero;
+            _fill.color = green;
+            _fill.raycastTarget = false;
 
             var flashGo = new GameObject("Flash", typeof(RectTransform));
-            flashGo.transform.SetParent(go.transform, false);
+            flashGo.transform.SetParent(root, false);
             var lrt = flashGo.GetComponent<RectTransform>();
             lrt.anchorMin = Vector2.zero;
             lrt.anchorMax = Vector2.one;
             lrt.offsetMin = Vector2.zero;
             lrt.offsetMax = Vector2.zero;
             _flash = flashGo.AddComponent<Image>();
-            _flash.color = new Color(1f, 0.9f, 0.4f, 0f);
+            _flash.color = new Color(.46f, 1f, .63f, 0f);
             _flash.raycastTarget = false;
 
             Refresh();
@@ -166,6 +174,7 @@ namespace MedusaHorror.UI
             rt.anchoredPosition = pos;
             rt.sizeDelta = sizeDelta;
             var t = go.AddComponent<Text>();
+            t.raycastTarget = false;
             t.font = font;
             t.fontSize = size;
             t.alignment = anchor;

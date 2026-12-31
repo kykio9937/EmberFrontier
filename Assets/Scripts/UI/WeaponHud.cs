@@ -54,6 +54,9 @@ namespace MedusaHorror.UI
             _group.alpha = 1f;
             _group.blocksRaycasts = false;
 
+            MakeImage(canvasGo.transform, "WeaponBackdrop", Vector2.zero,
+                new Vector2(404f, 134f), new Vector2(24f, 44f), MenuTheme.Hud);
+
             // 武器名（左下）
             _weaponText = MakeText(canvasGo.transform, "WeaponName", "长剑", 28,
                 new Vector2(0f, 0f), new Vector2(520f, 38f), new Vector2(46f, 132f),
@@ -66,7 +69,7 @@ namespace MedusaHorror.UI
 
             // 条背景
             _barBack = MakeImage(canvasGo.transform, "WeaponBarBack",
-                new Vector2(0f, 0f), new Vector2(300f, 8f), new Vector2(46f, 88f),
+                new Vector2(0f, 0f), new Vector2(360f, 8f), new Vector2(46f, 88f),
                 new Color(0f, 0f, 0f, 0.5f));
 
             var fillGo = new GameObject("WeaponBarFill");
@@ -85,7 +88,7 @@ namespace MedusaHorror.UI
             // 切换提示
             _hintText = MakeText(canvasGo.transform, "WeaponHint", "1 剑 · 2 枪 · Q 切换", 20,
                 new Vector2(0f, 0f), new Vector2(520f, 28f), new Vector2(46f, 60f),
-                new Color(0.72f, 0.72f, 0.74f, 0.8f), TextAnchor.MiddleLeft);
+                MenuTheme.Secondary, TextAnchor.MiddleLeft);
 
             // 命中结果（屏幕中下方）
             _resultText = MakeText(canvasGo.transform, "WeaponResult", "", 26,

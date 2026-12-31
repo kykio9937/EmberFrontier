@@ -85,6 +85,37 @@ public class ChapterSmoke : MonoBehaviour
         Debug.Log("[Battle] loss="+loss+" pos="+pos+" hp="+d.health);
         if(loss)battlePass++;
     }
+    // 只在章节演示的临时数据上检查经验条，恢复后继续武器与战斗回归。
+    IEnumerator CheckExperience(string folder, SaveData data)
+    {
+        var hud = FindObjectOfType<MedusaHorror.UI.ExpHud>();
+        if (!hud || !SaveSystem.DemoActive) { Application.Quit(5); yield break; }
+        var track = hud.transform.Find("ExpCanvas/Experience/BarBg") as RectTransform;
+        var fill = track.Find("BarFill").GetComponent<Image>();
+        int level = data.level;
+        float xp = data.xp;
+        bool passed = true;
+        foreach (int percent in new[] { 0, 50, 100 })
+        {
+            data.level = percent == 100 ? Progression.MaxLevel : level;
+            data.xp = percent == 50 ? Progression.XpToNext * .5f : 0f;
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            var center = track.TransformPoint(track.rect.center);
+            bool ok = track.gameObject.activeInHierarchy && Mathf.Abs(center.x - Screen.width * .5f) < 2f
+                && center.y > 0f && center.y < Screen.height * .15f
+                && fill.color.g > fill.color.r && fill.color.g > fill.color.b
+                && Mathf.Abs(fill.rectTransform.rect.width - track.rect.width * percent / 100f) < 1f;
+            Debug.Log($"[XP] percent={percent} center={center} ok={ok}");
+            passed &= ok;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(folder,"Experience"+percent+".png"));
+            yield return new WaitForSecondsRealtime(.3f);
+        }
+        data.level = level;
+        data.xp = xp;
+        if (!passed) Application.Quit(5);
+    }
+
     int battlePass;
     IEnumerator RecordCombo(MedusaHorror.Player.MeleeWeapon sword,string folder,string prefix)
     {
@@ -153,6 +184,8 @@ public class ChapterSmoke : MonoBehaviour
                 yield return new WaitForSecondsRealtime(4);
                 Debug.Log("[Sample] "+scene+" fps="+(Time.frameCount-frames)/(Time.realtimeSinceStartup-t)+" size="+Screen.width+"x"+Screen.height+" gpu="+SystemInfo.graphicsDeviceName);
             }
+            if (i == 2 && System.Environment.GetCommandLineArgs().Contains("-checkExperience"))
+                yield return CheckExperience(folder, d);
             if(i==1 || i==2)
             {
                 var gear=hero.GetComponent<MedusaHorror.Player.WeaponLoadout>();

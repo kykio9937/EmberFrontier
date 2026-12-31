@@ -32,12 +32,22 @@ public static class InterviewBuild
     {
         var folders = new[] {
             "Assets/ApocalypticWasteland/UrbanAssets/Textures",
-            "Assets/beffio/The Hunt/Content/Textures/Model Textures/Raindrops"
+            "Assets/beffio/The Hunt/Content/Textures/Model Textures/Raindrops",
+            "Assets/beffio/The Hunt/Content/Textures/Model Textures/Dumpster",
+            "Assets/ApocalypticWasteland/Rocks"
         }.Where(AssetDatabase.IsValidFolder).ToArray();
         if (folders.Length == 0) return;
         foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", folders))
         {
             var path = AssetDatabase.GUIDToAssetPath(guid);
+            // 仅收紧岩石及垃圾箱的辅助贴图，保留颜色贴图和近景细节。
+            if (path.StartsWith("Assets/ApocalypticWasteland/Rocks/") || path.Contains("/Model Textures/Dumpster/"))
+            {
+                var name = Path.GetFileNameWithoutExtension(path);
+                if (!name.EndsWith("_Normal", StringComparison.OrdinalIgnoreCase)
+                    && !name.EndsWith("_Metallic", StringComparison.OrdinalIgnoreCase)
+                    && !name.EndsWith("_MetallicSmoothness", StringComparison.OrdinalIgnoreCase)) continue;
+            }
             var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             if (!texture || Mathf.Max(texture.width, texture.height) <= 2048) continue;
             if (!(AssetImporter.GetAtPath(path) is TextureImporter importer)) continue;

@@ -109,8 +109,9 @@ namespace MedusaHorror.Gameplay
                 if (direction >= 0) DirectionMarker.position = LaneTarget(direction);
             }
             bool preparing=Preparing;
-            if(hudRoot!=null)hudRoot.SetActive(preparing||Fighting||d.fortressOutcome==3);
-            if(hud!=null)
+            bool showSiege = preparing || Fighting || (d.fortressOutcome == 3 && !StoryBanner.ShowingLocation);
+            if (hudRoot && hudRoot.activeSelf != showSiege) hudRoot.SetActive(showSiege);
+            if(hud!=null && showSiege)
             {
                 hud.color=Fighting && Shield<=ShieldCapacity*.25f?new Color(1,.45f,.35f):Color.white;
                 if(preparing)hud.text="战前准备   ·   "+Mathf.CeilToInt(timer)+" 秒后接敌\n"+TrailSite.PreparationSummary+" · 请前往北城门";

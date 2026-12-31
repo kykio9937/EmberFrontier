@@ -15,7 +15,7 @@ namespace MedusaHorror.Gameplay
         public void Interact()
         {
             if (SceneManager.GetActiveScene().name != "W0_Base") return;
-            if (SaveSystem.Data.thirdPersonTrainingUnlocked) { LootToast.Show("第三人称已解锁，按 T 切换。刀枪都能使用两种视角。"); return; }
+            if (SaveSystem.Data.thirdPersonTrainingUnlocked) { LootToast.Show("训练已完成，按 T 切换视角。刀枪均可使用。"); return; }
             if (Progression.Level < RequiredLevel) { LootToast.Show(Hint); return; }
             DialogueSystem.Ensure().Play("保安队 · 射击教官", new[]
             {
@@ -28,7 +28,7 @@ namespace MedusaHorror.Gameplay
         {
             if (SaveSystem.Data.thirdPersonTrainingUnlocked || Progression.Level < RequiredLevel || SceneManager.GetActiveScene().name != "W0_Base") return;
             SaveSystem.Data.thirdPersonTrainingUnlocked = true; SaveSystem.Save();
-            StoryBanner.Show("战术观察训练完成", "第三人称已解锁 · 按 T 切换视角 · 刀枪均可用", 5);
+            StoryBanner.Show("战术观察训练完成", "按 T 切换视角 · 刀枪均可用", 5);
         }
     }
 }

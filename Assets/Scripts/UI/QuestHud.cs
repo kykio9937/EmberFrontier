@@ -8,12 +8,13 @@ using MedusaHorror.Gameplay;
 namespace MedusaHorror.UI
 {
     /// <summary>
-    /// 右上角任务追踪：列出已接、未交付的任务与进度。任务状态变化即时刷新。
+    /// 小地图下方任务追踪：列出已接、未交付的任务与进度。任务状态变化即时刷新。
     /// </summary>
     public class QuestHud : MonoBehaviour
     {
         static QuestHud _inst;
 
+        public RectTransform Panel { get; private set; }
         Text _text;
         Canvas _canvas;
         bool _hidden;
@@ -60,7 +61,7 @@ namespace MedusaHorror.UI
 
             var panel = new GameObject("Panel", typeof(RectTransform));
             panel.transform.SetParent(canvasGo.transform, false);
-            var prt = (RectTransform)panel.transform;
+            var prt = Panel = (RectTransform)panel.transform;
             prt.anchorMin = new Vector2(0f, 1f);
             prt.anchorMax = new Vector2(0f, 1f);
             prt.pivot = new Vector2(0f, 1f);

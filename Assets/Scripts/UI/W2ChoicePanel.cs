@@ -21,7 +21,7 @@ namespace MedusaHorror.UI
         {
             if(Instance!=null)return;
             Instance=new GameObject("TrainingDestinationPanel").AddComponent<W2ChoicePanel>();
-            Instance.Build("试炼与训练接入站",new[]{"医院试炼 · 返回苏醒之地","保安队训练场 · 10级解锁第三人称","返回"},new Action[]{()=>SceneLoader.Load("W1_Hospital"),()=>SceneLoader.Load("W0_Base"),()=>{}});
+            Instance.Build("试炼与训练接入站",new[]{"医院试炼 · 返回苏醒之地","保安队训练场 · 10级可练习双视角","返回"},new Action[]{()=>SceneLoader.Load("W1_Hospital"),()=>SceneLoader.Load("W0_Base"),()=>{}});
         }
         public static void EnsureEvents()
         {
