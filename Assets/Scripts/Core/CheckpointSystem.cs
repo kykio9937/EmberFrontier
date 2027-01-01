@@ -67,7 +67,7 @@ namespace MedusaHorror.Core
             {r.position=TrainRide.Instance.StationReturn;r.label="列车行程 · 返回站台后凭票继续";}
             var loadout=player.GetComponent<WeaponLoadout>();
             var layout=UnityEngine.Object.FindObjectOfType<FortressLayout>();if(layout!=null)r.layoutRevision=layout.revision;
-            if(loadout!=null){if(loadout.gun!=null){r.gunAmmo=loadout.gun.AmmoInMagazine;r.gunReserve=loadout.gun.ReserveAmmo;}if(loadout.rifle!=null){r.rifleAmmo=loadout.rifle.AmmoInMagazine;r.rifleReserve=loadout.rifle.ReserveAmmo;}}
+            if(loadout!=null){if(loadout.rifle!=null){r.rifleAmmo=loadout.rifle.AmmoInMagazine;r.rifleReserve=loadout.rifle.ReserveAmmo;}}
             r.keyGranted=ExitPortal.KeyGranted;
             if(SaveSystem.DemoActive){demo=r;return true;}
             string path=PathFor(SaveSystem.CurrentSlot),temp=path+".tmp";
@@ -96,7 +96,7 @@ namespace MedusaHorror.Core
             _pending=new CheckpointRecord{facilityAccess=IsolationRoute.Active?IsolationRoute.Active.Access:0,scene=scene,label="据点复活",position=position,layoutRevision=layout!=null?layout.revision:0,data=JsonUtility.ToJson(SaveSystem.Data),
                 clues=UnityEngine.Object.FindObjectsOfType<W1ObjectivePickup>(true).Where(p=>!p.gameObject.activeSelf).Select(p=>p.label).ToArray(),exploration=HospitalExploration.Found.ToArray(),keyGranted=ExitPortal.KeyGranted,bossDefeated=ExitPortal.BossDefeated};
             var player=UnityEngine.Object.FindObjectOfType<ThirdPersonController>();var loadout=player!=null?player.GetComponent<WeaponLoadout>():null;
-            if(loadout!=null){if(loadout.gun!=null){_pending.gunAmmo=loadout.gun.AmmoInMagazine;_pending.gunReserve=loadout.gun.ReserveAmmo;}if(loadout.rifle!=null){_pending.rifleAmmo=loadout.rifle.AmmoInMagazine;_pending.rifleReserve=loadout.rifle.ReserveAmmo;}}
+            if(loadout!=null){if(loadout.rifle!=null){_pending.rifleAmmo=loadout.rifle.AmmoInMagazine;_pending.rifleReserve=loadout.rifle.ReserveAmmo;}}
             SceneLoader.Load(scene,"返回据点 · 遗失背包保留在原地");
         }
         public static void Attach()
@@ -158,7 +158,7 @@ namespace MedusaHorror.Core
             }
             var controller=player.GetComponent<CharacterController>();controller.enabled=false;player.transform.position=restoredPosition;player.SetYaw(r.yaw);controller.enabled=true;
             var pz=player.GetComponent<PlayerPetrify>();if(pz!=null)pz.value=pz.InTrial?Mathf.Clamp(r.petrify,0,pz.maxValue*0.65f):0;
-            var loadout=player.GetComponent<WeaponLoadout>();if(loadout!=null){if(loadout.gun!=null)loadout.gun.RestoreAmmo(r.gunAmmo,r.gunReserve);if(loadout.rifle!=null)loadout.rifle.RestoreAmmo(r.rifleAmmo,r.rifleReserve);}
+            var loadout=player.GetComponent<WeaponLoadout>();if(loadout!=null){if(loadout.rifle!=null)loadout.rifle.RestoreAmmo(r.rifleAmmo,r.rifleReserve);}
             if(r.scene==CampaignRoute.Trial)
             {
                 foreach(var pickup in UnityEngine.Object.FindObjectsOfType<W1ObjectivePickup>())

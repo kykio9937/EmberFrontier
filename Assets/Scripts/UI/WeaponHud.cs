@@ -187,25 +187,15 @@ namespace MedusaHorror.UI
                 }
                 if (_barFill != null) _barFill.color = MenuTheme.Ember;
             }
-            else if (kind == WeaponKind.Rifle)
+            else
             {
-                WeaponLabel = "脉冲步枪 · MK-II";
+                WeaponLabel = "脉冲步枪 · NOVA";
                 if (_weaponText != null)
                 {
                     _weaponText.text = WeaponLabel;
                     _weaponText.color = MenuTheme.Paper;
                 }
                 if (_barFill != null) _barFill.color = new Color(0.30f, 0.92f, 1f, 1f);
-            }
-            else
-            {
-                WeaponLabel = "手枪 · M1911";
-                if (_weaponText != null)
-                {
-                    _weaponText.text = WeaponLabel;
-                    _weaponText.color = MenuTheme.Paper;
-                }
-                if (_barFill != null) _barFill.color = new Color(0.55f, 0.75f, 0.92f, 1f);
             }
         }
 

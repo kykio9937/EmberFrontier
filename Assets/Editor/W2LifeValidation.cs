@@ -18,7 +18,6 @@ public static class W2LifeValidation
 {
     const string Key="W2Life.Validation",Work="E:/UnityProjects/PlayerAnimationWork/AssetReplacement/W2LifeCheck";
     static int stage,passes,errors;static double since;static StringBuilder report=new StringBuilder();static Quaternion doorRotation;static DoorInteractable door;static Bounds entryBounds;
-    static FortressAccessLadder[] ladders;static int ladderIndex;static bool descending;
     static W2LifeValidation(){EditorApplication.update+=Tick;EditorApplication.playModeStateChanged+=State;}
     public static void Start()
     {
@@ -110,17 +109,12 @@ public static class W2LifeValidation
             }
             else if(stage==10)
             {
-                ladders=UnityEngine.Object.FindObjectsOfType<FortressAccessLadder>();Check(ladders.Length==13,"13处高层与塔楼检修通路齐全");ladderIndex=0;descending=false;Time.timeScale=4;StartLadder(player);Next(11);
-            }
-            else if(stage==11&&!InputReader.blocked)
-            {
-                var ladder=ladders[ladderIndex];Check(Vector3.Distance(player.transform.position,descending?ladder.bottom:ladder.top)<.7f,"检修梯"+ladderIndex+(descending?"下行":"上行")+"落点及控制恢复");
-                if(!descending){descending=true;ladder.Interact();since=EditorApplication.timeSinceStartup;}
-                else{ladderIndex++;descending=false;if(ladderIndex>=ladders.Length){Time.timeScale=1;Finish();}else{StartLadder(player);since=EditorApplication.timeSinceStartup;}}
+                Check(SceneManager.GetActiveScene().name==CampaignRoute.City && player!=null,"交通枢纽返回堡垒并加载玩家");
+                Check(UnityEngine.Object.FindObjectsOfType<FortressAccessLadder>(true).Length==0 && !GameObject.Find("FortressAccessLadders"),"旧斜检修梯已移除");
+                Finish();
             }
         }
         catch(Exception e){errors++;report.AppendLine("FAIL "+e);Finish();}
     }
-    static void StartLadder(ThirdPersonController player){var c=player.GetComponent<CharacterController>();c.enabled=false;player.transform.position=ladders[ladderIndex].bottom;c.enabled=true;InputReader.blocked=false;ladders[ladderIndex].Interact();}
     static void Finish(){InputReader.debugOverrideEnabled=false;File.WriteAllText(Work+"/result.txt",report+"\n通过="+passes+" 错误="+errors);EditorApplication.isPlaying=false;}
 }

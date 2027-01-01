@@ -30,7 +30,9 @@ namespace MedusaHorror.Gameplay
             var data=SaveSystem.Data;
             data.trainDestination=destination;data.trainFare=price;data.trainRelayInspected=false;data.trainRelayRestored=false;
             if(price>0&&!Wallet.Spend(price)){Clear();return false;}
-            SaveSystem.Save();return true;
+            SaveSystem.Save();
+            if (AudioDirector.Instance) AudioDirector.Instance.Play(SfxId.Ticket, .66f);
+            return true;
         }
         public static int Cancel()
         {

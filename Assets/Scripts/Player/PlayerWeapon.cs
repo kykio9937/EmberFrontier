@@ -5,7 +5,7 @@ using MedusaHorror.Gameplay;
 namespace MedusaHorror.Player
 {
     /// <summary>
-    /// W1 玩家武器：手枪。射线命中判定，无弹道物理。
+    /// 玩家武器：脉冲步枪。射线命中判定，无弹道物理。
     /// P0-4 战斗反馈闭环：弹匣 / 备弹 / 换弹（R）、空仓提示音、开火后坐（相机抬枪 + 枪体回弹）、
     /// 准星动态扩散（开火扩散、停火回落）。
     /// 只在光标锁定时响应左键，避免「点击锁光标」被误当成开火。
@@ -75,6 +75,7 @@ namespace MedusaHorror.Player
         float _flashTimer;
         float _recoilKick;
         public float AimFraction {get;private set;}
+        public float ReloadPhase => IsReloading ? Mathf.Clamp01(_reloadElapsed / Mathf.Max(.01f, reloadTime)) : 0f;
         public float ReloadGesture
         {
             get
@@ -201,14 +202,14 @@ namespace MedusaHorror.Player
             else
             {
                 var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                body.name = "Pistol_Body";
+                body.name = "Rifle_Body";
                 body.transform.SetParent(holder.transform, false);
                 body.transform.localScale = new Vector3(bodyWidth, bodyHeight, bodyLength);
                 KillCollider(body);
                 Paint(body, bodyColor);
 
                 var grip = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                grip.name = "Pistol_Grip";
+                grip.name = "Rifle_Grip";
                 grip.transform.SetParent(holder.transform, false);
                 grip.transform.localPosition = new Vector3(0f, -0.11f, -0.08f);
                 grip.transform.localScale = new Vector3(0.06f, 0.14f, 0.09f);
@@ -227,7 +228,7 @@ namespace MedusaHorror.Player
             _flash.type = LightType.Point;
             _flash.range = 6f;
             _flash.intensity = 0f;
-            _flash.color = new Color(1f, 0.85f, 0.55f);
+            _flash.color = new Color(.15f, .85f, 1f);
 
             BuildCrosshair();
         }
@@ -482,7 +483,7 @@ namespace MedusaHorror.Player
             _recoilKick = 1f;
             _spread = Mathf.Min(spreadMax, _spread + spreadPerShot);
 
-            if (audio != null) audio.Play(MedusaHorror.Core.SfxId.Gunshot, 0.85f, Random.Range(0.94f, 1.06f));
+            if (audio != null) audio.Play(MedusaHorror.Core.SfxId.RifleShot, 0.85f, Random.Range(0.94f, 1.06f));
 
             // 后坐：先抬枪（相机俯仰），可视化在枪体上
             if (_camInput == null) _camInput = FindObjectOfType<ThirdPersonCameraInput>();

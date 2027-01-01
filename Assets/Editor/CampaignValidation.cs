@@ -184,12 +184,12 @@ namespace MedusaHorror.EditorTools
                 {
                     Check(!UnityEngine.Object.FindObjectOfType<ThirdPersonCameraInput>().IsFirstPerson,"切枪保留第三人称");
                     var loadout=UnityEngine.Object.FindObjectOfType<WeaponLoadout>();
-                    Check(loadout.Current==WeaponKind.Gun && PlayerViewMode.Toggle(loadout),"持枪可切回第一人称");Stage(54);
+                    Check(loadout.Current==WeaponKind.Rifle && PlayerViewMode.Toggle(loadout),"持枪可切回第一人称");Stage(54);
                 }
                 else if (_stage == 54 && elapsed > 2)
                 {
                     var loadout=UnityEngine.Object.FindObjectOfType<WeaponLoadout>();
-                    Check(loadout.Current==WeaponKind.Gun && PlayerViewMode.IsFirstPerson,"切换视角保留枪械");
+                    Check(loadout.Current==WeaponKind.Rifle && PlayerViewMode.IsFirstPerson,"切换视角保留枪械");
                     WeaponLoadout.debugSwitchTo=0;Stage(56);
                 }
                 else if (_stage == 56 && elapsed > 2)

@@ -23,7 +23,10 @@ namespace MedusaHorror.Core
         SlashSwing,
         SlashHit,
         WeaponSwitch,
-        Heartbeat
+        Heartbeat,
+        RifleShot,
+        Ticket,
+        Signal
     }
 
     /// <summary>音频总线。</summary>
@@ -36,8 +39,8 @@ namespace MedusaHorror.Core
     }
 
     /// <summary>
-    /// 音频中枢：AudioMixer（Master / SFX / Music / Ambience）+ 程序化合成音效库 + AudioSource 池。
-    /// 工程内没有任何音频素材，所有 clip 均在运行期用数学波形合成，无需第三方资源。
+    /// 音频中枢：AudioMixer（Master / SFX / Music / Ambience）+ 本地音频库 + AudioSource 池。
+    /// 缺少本机素材时回退到合成音，以便无素材工作树也能运行。
     /// </summary>
     [DisallowMultipleComponent]
     public class AudioDirector : MonoBehaviour
@@ -54,7 +57,13 @@ namespace MedusaHorror.Core
         AudioSource[] _pool;
         int _poolCursor;
         AudioSource _bgmA, _bgmB, _petrifySource, _heartbeatSource, _ambienceBusRef;
-        AudioClip _defaultCalmClip, _villageClip, _neonClip, _gateClip;
+        const string Bank = "Audio/FieldAudio/";
+        readonly float[] _poolGains = new float[PoolSize];
+        readonly AudioClip[] _steps = new AudioClip[4];
+        int _stepIndex;
+        float _nextBossHit;
+        AudioClip _bossTheme;
+        static AudioClip Load(string key) => Resources.Load<AudioClip>(Bank + key);
         string _sceneMusicKey = "";
         bool _bgmAIsCalm = true;
         [Tooltip("BGM 交叉淡入淡出时长（秒）：淡出完成后旧轨立即停播，实现真正互斥")]
@@ -191,7 +200,10 @@ namespace MedusaHorror.Core
             _heartbeatSource.spatialBlend = 0f;
             if (_sfxGroup != null) _heartbeatSource.outputAudioMixerGroup = _sfxGroup;
 
-            _ambienceBusRef = null;
+            _ambienceBusRef = gameObject.AddComponent<AudioSource>();
+            _ambienceBusRef.playOnAwake = false;
+            _ambienceBusRef.loop = true;
+            _ambienceBusRef.outputAudioMixerGroup = _ambienceGroup;
         }
 
         // ─────────────────────────── 播放接口 ───────────────────────────
@@ -217,7 +229,25 @@ namespace MedusaHorror.Core
             if (!_clips.TryGetValue(id, out clip) || clip == null) return;
             if (_pool == null || _pool.Length == 0) return;
 
-            var src = _pool[_poolCursor];
+            if (id == SfxId.Footstep)
+            {
+                var sample = _steps[_stepIndex];
+                _stepIndex = (_stepIndex + 1) % _steps.Length;
+                if (sample) clip = sample;
+            }
+            if (id == SfxId.BossHit)
+            {
+                if (Time.unscaledTime < _nextBossHit) return;
+                _nextBossHit = Time.unscaledTime + .30f;
+            }
+            // 优先复用空闲声道，连续开枪时避免切掉较长的反馈音。
+            for (int i = 0; i < _pool.Length; i++)
+            {
+                int slot = (_poolCursor + i) % _pool.Length;
+                if (!_pool[slot].isPlaying) { _poolCursor = slot; break; }
+            }
+            int index = _poolCursor;
+            var src = _pool[index];
             _poolCursor = (_poolCursor + 1) % _pool.Length;
             if (src == null) return;
 
@@ -225,7 +255,8 @@ namespace MedusaHorror.Core
             src.spatialBlend = spatial ? 1f : 0f;
             src.clip = clip;
             src.pitch = Mathf.Clamp(pitch, 0.35f, 2.6f);
-            src.volume = Mathf.Clamp01(volume) * _master * _sfxVol;
+            _poolGains[index] = Mathf.Clamp01(volume) * .78f;
+            src.volume = _poolGains[index] * _master * _sfxVol;
             src.time = 0f;
             src.Play();
             LastPlayCount++;
@@ -327,18 +358,43 @@ namespace MedusaHorror.Core
             _bgmB.Play();
         }
 
-        /// <summary>按场景切换 calm 氛围乐：村庄 / 霓虹街 / 星门各有独立曲目，其余用默认曲。</summary>
+        // 同一场景重载时退出战斗，但不重复启动探索音乐。
         public void ApplySceneMusic(string sceneName)
         {
-            AudioClip target;
-            string key;
-            if (sceneName == "W2_Wasteland") { target = _villageClip; key = "village"; }
-            else if (sceneName == "W4_NeonStreet") { target = _neonClip; key = "neon"; }
-            else if (sceneName == "W5_AlienGate") { target = _gateClip; key = "gate"; }
-            else { target = _defaultCalmClip; key = "default"; }
-
-            if (target == null) { StartMusic(); return; }
-            if (_sceneMusicKey == key) return;   // 同一首不重播
+            string key, bed = null, surface = "Concrete";
+            switch (sceneName)
+            {
+                case P0Bootstrap.MenuScene: key = "Menu"; break;
+                case P0Bootstrap.BaseScene: key = "Training"; break;
+                case CampaignRoute.City:
+                case P0Bootstrap.WastelandScene: key = "Fortress"; bed = "Wind"; surface = "Gravel"; break;
+                case P0Bootstrap.SubwayScene: key = "Station"; bed = "Engine"; surface = "Metal"; break;
+                case P0Bootstrap.NeonStreetScene: key = "City"; bed = "Air"; break;
+                case P0Bootstrap.AlienGateScene: key = "Orbit"; bed = "Void"; surface = "Metal"; break;
+                default: key = "Hospital"; bed = "Air"; break;
+            }
+            for (int i = _adoptedSources.Count - 1; i >= 0; i--)
+            {
+                if (_adoptedSources[i]) continue;
+                _adoptedSources.RemoveAt(i);
+                _adoptedBaseVolumes.RemoveAt(i);
+            }
+            _adoptedAmbience = _adoptedSources.Count;
+            SetBattleMusic(false);
+            if (_sceneMusicKey == key) return;
+            var target = Load(key);
+            if (!target)
+            {
+                Debug.LogWarning("[Audio] 配乐缺失，启用合成备用音轨 " + key);
+                target = key == "Fortress" ? Synth.MusicVillage() : key == "City" ? Synth.MusicNeon()
+                    : key == "Orbit" ? Synth.MusicGate() : Synth.MusicCalm();
+            }
+            _battleClip = key == "Fortress" ? Load("Siege") ?? _bossTheme : _bossTheme;
+            _ambienceBusRef.Stop();
+            _ambienceBusRef.clip = bed == null ? null : Load(bed);
+            ApplyEnvVolumes();
+            if (_ambienceBusRef.clip) _ambienceBusRef.Play();
+            for (int i = 0; i < _steps.Length; i++) _steps[i] = Load(surface + (i + 1));
             _sceneMusicKey = key;
             _calmClip = target;
 
@@ -387,7 +443,7 @@ namespace MedusaHorror.Core
         void ApplyMusicVolumes()
         {
             if (_bgmA == null || _bgmB == null) return;
-            float baseVol = _musicVol * _master;
+            float baseVol = _musicVol * _master * .60f;
             _bgmBlend = _bgmAIsCalm ? 0f : 1f;
             _bgmA.volume = _bgmCurrentCalm ? baseVol * _bgmVol : 0f;
             _bgmB.volume = _bgmCurrentCalm ? 0f : baseVol * _bgmVol;
@@ -398,7 +454,7 @@ namespace MedusaHorror.Core
             // BGM 严格互斥切换：淡出旧轨 → 停旧轨 → 起新轨 → 淡入
             if (_bgmA != null && _bgmB != null)
             {
-                float baseVol = _musicVol * _master;
+                float baseVol = _musicVol * _master * .60f;
                 float step = Time.unscaledDeltaTime / Mathf.Max(0.12f, musicFadeSeconds);
 
                 if (_bgmCurrentCalm != _bgmAIsCalm)
@@ -485,6 +541,10 @@ namespace MedusaHorror.Core
                 case AudioBus.Music: _musicVol = v; break;
                 default: _ambVol = v; break;
             }
+            for (int i = 0; i < _pool.Length; i++)
+                _pool[i].volume = _poolGains[i] * _master * _sfxVol;
+            if (_heartbeatSource.isPlaying) SetHeartbeatIntensity(_heartbeatIntensity);
+            if (_petrifySource.isPlaying) SetPetrifyIntensity(_petrifyIntensity);
             ApplyEnvVolumes();
             ApplyMusicVolumes();
         }
@@ -504,6 +564,16 @@ namespace MedusaHorror.Core
         /// 场景里的环境音可能挂在 inactive 对象上，或场景加载回调时尚未完全激活，
         /// 因此用 FindObjectsOfTypeAll 遍历并在随后 0.4s 间隔内重试，直到数量稳定。
         /// </summary>
+        public void RegisterAmbience(AudioSource source)
+        {
+            if (!source || _adoptedSources.Contains(source)) return;
+            if (_ambienceGroup) source.outputAudioMixerGroup = _ambienceGroup;
+            _adoptedSources.Add(source);
+            _adoptedBaseVolumes.Add(source.volume);
+            _adoptedAmbience = _adoptedSources.Count;
+            ApplyEnvVolumes();
+        }
+
         void DoAdoptAmbience()
         {
             var sources = Resources.FindObjectsOfTypeAll<AudioSource>();
@@ -528,7 +598,7 @@ namespace MedusaHorror.Core
 
         void ApplyEnvVolumes()
         {
-            if (_ambienceBusRef != null) _ambienceBusRef.volume = _master * _ambVol;
+            if (_ambienceBusRef) _ambienceBusRef.volume = .19f * _ambVol * _master;
             for (int i = 0; i < _adoptedSources.Count; i++)
             {
                 var s = _adoptedSources[i];
@@ -541,29 +611,28 @@ namespace MedusaHorror.Core
 
         void BuildClips()
         {
-            _clips[SfxId.Gunshot] = Synth.Gunshot();
-            _clips[SfxId.EmptyClick] = Synth.EmptyClick();
-            _clips[SfxId.Reload] = Synth.Reload();
+            _clips[SfxId.Gunshot] = Load("Gunshot") ?? Synth.Gunshot();
+            _clips[SfxId.EmptyClick] = Load("EmptyClick") ?? Synth.EmptyClick();
+            _clips[SfxId.Reload] = Load("Reload") ?? Synth.Reload();
             _clips[SfxId.Footstep] = Synth.Footstep();
-            _clips[SfxId.DoorOpen] = Synth.Door(true);
-            _clips[SfxId.DoorClose] = Synth.Door(false);
-            _clips[SfxId.DoorLocked] = Synth.DoorLocked();
-            _clips[SfxId.Pickup] = Synth.Pickup();
+            _clips[SfxId.DoorOpen] = Load("DoorOpen") ?? Synth.Door(true);
+            _clips[SfxId.DoorClose] = Load("DoorClose") ?? Synth.Door(false);
+            _clips[SfxId.DoorLocked] = Load("DoorLocked") ?? Synth.DoorLocked();
+            _clips[SfxId.Pickup] = Load("Pickup") ?? Synth.Pickup();
             _clips[SfxId.PetrifyLoop] = Synth.PetrifyLoop();
-            _clips[SfxId.PetrifyBreak] = Synth.PetrifyBreak();
-            _clips[SfxId.BossRoar] = Synth.BossRoar();
-            _clips[SfxId.BossHit] = Synth.BossHit();
-            _clips[SfxId.UiClick] = Synth.UiClick();
-            _clips[SfxId.SlashSwing] = Synth.SlashSwing();
-            _clips[SfxId.SlashHit] = Synth.SlashHit();
-            _clips[SfxId.WeaponSwitch] = Synth.WeaponSwitch();
+            _clips[SfxId.PetrifyBreak] = Load("PetrifyBreak") ?? Synth.PetrifyBreak();
+            _clips[SfxId.BossRoar] = Load("BossRoar") ?? Synth.BossRoar();
+            _clips[SfxId.BossHit] = Load("BossHit") ?? Synth.BossHit();
+            _clips[SfxId.UiClick] = Load("UiClick") ?? Synth.UiClick();
+            _clips[SfxId.SlashSwing] = Load("SlashSwing") ?? Synth.SlashSwing();
+            _clips[SfxId.SlashHit] = Load("SlashHit") ?? Synth.SlashHit();
+            _clips[SfxId.WeaponSwitch] = Load("WeaponSwitch") ?? Synth.WeaponSwitch();
             _clips[SfxId.Heartbeat] = Synth.Heartbeat();
-            _calmClip = Synth.MusicCalm();
-            _defaultCalmClip = _calmClip;
-            _villageClip = Synth.MusicVillage();
-            _neonClip = Synth.MusicNeon();
-            _gateClip = Synth.MusicGate();
-            _battleClip = Synth.MusicBattle();
+            _clips[SfxId.RifleShot] = Load("RifleShot") ?? _clips[SfxId.Gunshot];
+            _clips[SfxId.Ticket] = Load("Ticket") ?? _clips[SfxId.Pickup];
+            _clips[SfxId.Signal] = Load("Signal") ?? _clips[SfxId.UiClick];
+            _calmClip = Load("Menu") ?? Synth.MusicCalm();
+            _battleClip = _bossTheme = Load("Battle") ?? Synth.MusicBattle();
         }
 
         /// <summary>纯数学波形合成，无外部素材依赖。</summary>

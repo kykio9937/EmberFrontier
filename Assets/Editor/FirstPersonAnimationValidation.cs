@@ -20,7 +20,7 @@ namespace MedusaHorror.EditorTools
         static double _since;
         static Vector3 _wind;
         static TrainingDummy _dummy;
-        // 前两个采样必须跨过蓄力段，避免比较两个起手姿势误判出刀幅度。
+        // 重击在 71% 命中，使用 20% 和 85% 两个采样比较出刀幅度。
         static readonly float[] Phases={.20f,.65f,.85f,.99f};
         static FirstPersonAnimationValidation()
         {
@@ -81,9 +81,13 @@ namespace MedusaHorror.EditorTools
         static void CheckArms(FirstPersonArms arms)
         {
             Check(arms.Ready&&arms.MaxArmLengthError<.002f,"双臂骨骼长度保持，误差<2mm");
-            Check(Vector3.Distance(arms.RightHand.position,arms.SwordGrip.position)<.04f,"右手到关键帧握点误差<4cm");
-            var left=arms.SwordGrip.parent.Find("LeftGrip");
-            Check(Vector3.Distance(arms.LeftHand.position,left.position)<.04f,"左手握点误差<4cm");
+            // 右手跟随叠加挥砍轨迹后的剑，左手独立护身，不再双手锁定原始动画握点。
+            var sword=arms.transform.Find("FirstPersonSwordVisual");
+            Check(sword && sword.gameObject.activeInHierarchy,"第一人称剑可见");
+            var wrist=sword.position-sword.rotation*new Vector3(-.019f,-.012f,.074f);
+            Check(Vector3.Distance(arms.RightHand.position,wrist)<.004f,"右手与剑柄偏差<4mm");
+            Check(Quaternion.Angle(arms.SwordGrip.rotation,sword.rotation)<1f,"剑身与握点朝向一致");
+            Check(Vector3.Distance(arms.LeftHand.position,arms.RightHand.position)>.04f,"护手与持剑手分离");
             Report.AppendLine("POSE "+arms.CurrentClip+" hand="+Camera.main.transform.InverseTransformPoint(arms.RightHand.position).ToString("F3")+" grip="+Camera.main.transform.InverseTransformPoint(arms.SwordGrip.position).ToString("F3"));
         }
         static void Tick()
@@ -117,7 +121,7 @@ namespace MedusaHorror.EditorTools
                 {
                     Check(arms.CurrentClip==FirstPersonMotion.ClipNames[3+_step],"第"+(_step+1)+"段由独立关键帧片段驱动");
                     CheckArms(arms);if(_sample==0)_wind=arms.RightHand.position;
-                    if(_sample==1)Check(Vector3.Distance(_wind,arms.RightHand.position)>.12f,"蓄力到出刀有明确轨迹");
+                    if(_sample==2)Check(Vector3.Distance(_wind,arms.RightHand.position)>.12f,"蓄力到出刀有明确轨迹");
                     if(_sample==3)Check(_dummy.HitCount==_step+1,"出刀后每段只命中一次");
                     Shot("combo-"+(_step+1)+"-"+_sample);
                     if(++_sample<Phases.Length){MeleeWeapon.debugHoldPhase=Phases[_sample];Next(1);}
@@ -136,7 +140,7 @@ namespace MedusaHorror.EditorTools
                 {
                     Check(arms.CurrentClip=="SwordRun","跑步播放独立低位持剑片段");CheckArms(arms);Shot("run");
                     InputReader.debugMove=Vector2.zero;InputReader.debugRun=false;
-                    loadout.gunUnlocked=true;loadout.Equip(WeaponKind.Gun,"动画验收");_swing=melee.SwingCount;Next(5);
+                    SaveSystem.Data.level=10;loadout.Equip(WeaponKind.Rifle,"动画验收");_swing=melee.SwingCount;Next(5);
                 }
                 else if(_stage==5&&elapsed>.32)
                 {
@@ -145,7 +149,7 @@ namespace MedusaHorror.EditorTools
                 }
                 else if(_stage==6&&!loadout.IsSwitching&&elapsed>.9)
                 {
-                    Check(loadout.Current==WeaponKind.Gun&&PlayerViewMode.IsFirstPerson,"切枪完成且保持第一人称");
+                    Check(loadout.Current==WeaponKind.Rifle&&PlayerViewMode.IsFirstPerson,"切枪完成且保持第一人称");
                     Check(arms.MaxArmLengthError<.002f,"持枪IK保持臂长");Shot("gun");loadout.Equip(WeaponKind.Sword,"动画验收");Next(7);
                 }
                 else if(_stage==7&&loadout.SwitchHasSwapped&&elapsed>.95)

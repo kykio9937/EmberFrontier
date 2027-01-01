@@ -138,7 +138,7 @@ namespace MedusaHorror.EditorTools
             var tpc0 = Object.FindObjectOfType<MedusaHorror.Player.ThirdPersonController>(true);
             var load = tpc0 != null ? tpc0.GetComponent<MedusaHorror.Player.WeaponLoadout>() : null;
             if (load == null) return "[EG] no loadout";
-            load.Equip(MedusaHorror.Player.WeaponKind.Gun, "diag");
+            load.Equip(MedusaHorror.Player.WeaponKind.Rifle, "diag");
             return "[EG] current=" + load.Current;
         }
         public static string EquipSword()

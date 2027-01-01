@@ -381,7 +381,6 @@ namespace MedusaHorror.Player
             if (audio != null)
             {
                 if(hitCount>0)audio.Play(SfxId.SlashHit, 0.88f, Random.Range(0.95f, 1.08f) * (step == 2 ? 0.9f : 1f));
-                if (hitCount == 0) audio.Play(SfxId.SlashSwing, 0.5f, 1f);
             }
 
             if (hitCount > 0)

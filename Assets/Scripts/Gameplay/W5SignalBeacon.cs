@@ -15,6 +15,8 @@ namespace MedusaHorror.Gameplay
         {
             if (investigated) return;
             investigated = true;
+            var audio = Core.AudioDirector.Instance;
+            if (audio) audio.Play(Core.SfxId.Signal);
             StoryBanner.Show("求援信号 · 三短一长", "信号来自轨道上方。记录里出现了一个未登记的中继站坐标。", 5f);
         }
     }

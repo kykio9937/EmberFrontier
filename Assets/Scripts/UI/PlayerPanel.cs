@@ -462,7 +462,7 @@ namespace MedusaHorror.UI
 
             var controller = FindObjectOfType<ThirdPersonController>();
             var loadout = controller != null ? controller.GetComponent<WeaponLoadout>() : null;
-            string cur = loadout == null ? "石刃（近战）" : (loadout.Current == WeaponKind.Sword ? "石刃（近战）" : loadout.Current == WeaponKind.Rifle ? "脉冲步枪" : "科幻枪械");
+            string cur = loadout == null ? "石刃（近战）" : (loadout.Current == WeaponKind.Sword ? "石刃（近战）" : "脉冲步枪");
             sb.AppendLine("装备        当前手持：" + cur);
             sb.AppendLine();
 
@@ -479,14 +479,14 @@ namespace MedusaHorror.UI
             sb.AppendLine("  三段连击：斜劈 → 反手横扫 → 重斩（伤害 100% / 118% / 162%）");
             sb.AppendLine();
 
-            var gun = loadout != null ? (loadout.Current == WeaponKind.Rifle ? loadout.rifle : loadout.gun) : null;
+            var gun = loadout != null ? loadout.rifle : null;
             float gunDmg = gun != null ? gun.damage : BaseGunDamage;
             float gunRange = gun != null ? gun.range : BaseGunRange;
             float gunReload = gun != null ? gun.reloadTime : BaseGunReload;
             int gunMag = gun != null ? gun.MagazineSize : BaseGunMag;
             int gunReserve = gun != null ? gun.ReserveAmmo : BaseGunReserve;
 
-            if(Progression.Level>=10)sb.AppendLine("远程 · 科幻枪械");
+            if(Progression.Level>=10)sb.AppendLine("远程 · 脉冲步枪");
             if(Progression.Level>=10)sb.AppendLine("  伤害 " + gunDmg.ToString("F0") + "  →  实际 " + Mathf.RoundToInt(gunDmg * dmgMul));
             if(Progression.Level>=10)sb.AppendLine("  弹匣 " + gunMag + " · 备弹 " + gunReserve + " · 射程 " + gunRange.ToString("F0") + " m · 换弹 " + gunReload.ToString("F2") + " s");
             sb.AppendLine();

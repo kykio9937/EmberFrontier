@@ -26,11 +26,16 @@ namespace MedusaHorror.Player
         public string CurrentClip=>_motion!=null?_motion.CurrentClip:null;
         public float MaxArmLengthError { get; private set; }
         void Start(){_melee=GetComponent<MeleeWeapon>();_loadout=GetComponent<WeaponLoadout>();}
+        RifleView rifleView;
         void LateUpdate()
         {
             if(_camera==null)_camera=Camera.main;if(_camera==null||_melee==null||_loadout==null)return;
             if(_root==null)Build();if(!Ready)return;
             bool visible=PlayerViewMode.IsFirstPerson&&!InputReader.blocked&&(MedusaHorror.Core.GameFlow.Instance==null||MedusaHorror.Core.GameFlow.Instance.State==MedusaHorror.Core.RunState.Running);
+            if (rifleView == null && _loadout.Current == WeaponKind.Rifle)
+                rifleView = new RifleView(transform);
+            if (rifleView != null && rifleView.Draw(_camera, _loadout, visible))
+                visible = false;
             _root.SetActive(visible);if(!visible){tracking=false;lag=velocity=Vector2.zero;return;}
             if(!capturedRest)
             {
@@ -52,8 +57,7 @@ namespace MedusaHorror.Player
             Quaternion support=_motion.Left.rotation;
             if(_loadout.Current!=WeaponKind.Sword)
             {
-                bool rifle=_loadout.Current==WeaponKind.Rifle;
-                var gun=rifle?_loadout.rifle:_loadout.gun;
+                var gun=_loadout.rifle;
                 if(gun!=null && gun.GripTarget!=null)
                 {
                     var grip=gun.GripTarget;
@@ -67,8 +71,8 @@ namespace MedusaHorror.Player
                     grip.rotation*=_motion.Right.localRotation;
                     rotation=grip.rotation;
                     right=grip.TransformPoint(new Vector3(.028f,-.046f,-.067f));
-                    left=grip.TransformPoint(rifle?new Vector3(-.023f,-.042f,.10f):new Vector3(-.046f,-.062f,-.052f));
-                    support=rotation*Quaternion.Euler(rifle?-22:-8,rifle?12:20,rifle?48:14);
+                    left=grip.TransformPoint(new Vector3(-.023f,-.042f,.10f));
+                    support=rotation*Quaternion.Euler(-22,12,48);
                     float reload=gun.ReloadGesture;
                     release=reload;
                     left+=grip.TransformVector(new Vector3(-.075f,-.16f,-.06f))*reload;
@@ -423,6 +427,6 @@ namespace MedusaHorror.Player
             var t=new GameObject(source.name).transform;t.SetParent(parent,false);t.localPosition=source.localPosition;t.localRotation=source.localRotation;t.localScale=source.localScale;map[source]=t;
             foreach(Transform child in source)Clone(child,t,map);
         }
-        void OnDestroy(){_motion?.Dispose();if(_root!=null)Destroy(_root);foreach(var mesh in _meshes)if(mesh!=null)Destroy(mesh);foreach(var material in _materials)if(material!=null)Destroy(material);}
+        void OnDestroy(){rifleView?.Dispose();_motion?.Dispose();if(_root!=null)Destroy(_root);foreach(var mesh in _meshes)if(mesh!=null)Destroy(mesh);foreach(var material in _materials)if(material!=null)Destroy(material);}
     }
 }

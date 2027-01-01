@@ -122,6 +122,13 @@ public sealed class NeonWalkCheck:MonoBehaviour
         yield return new WaitForSeconds(.5f);
     }
     // 后台运行时系统窗口可能没有交换缓冲区。直接从游戏相机读回街景，不包含 Overlay HUD。
+    void CheckWeather(string label, bool wet)
+    {
+        var weather=FindObjectOfType<NeonRain>();
+        var systems=weather ? weather.GetComponentsInChildren<ParticleSystem>() : new ParticleSystem[0];
+        bool ok=systems.Length==2 && systems.All(s=>wet ? s.isPlaying && s.particleCount>0 : !s.isPlaying && s.particleCount==0);
+        Test(ok,label+" 雨幕与水花 "+string.Join(",",systems.Select(s=>s.name+"="+s.particleCount)));
+    }
     void CaptureView(string label)
     {
         if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null || !System.Environment.GetCommandLineArgs().Contains("-cityPhotos"))return;
@@ -202,6 +209,13 @@ public sealed class NeonWalkCheck:MonoBehaviour
         }
         if(local){SaveSystem.Data.neonScavengeMask|=28;Place(At(-30,-56),-90);yield return new WaitForSeconds(.6f);}
         else {
+        Place(At(0,-87),0);yield return new WaitForSeconds(.8f);
+        CheckWeather("大道",true);CaptureView("RainRoad");
+        var weather=FindObjectOfType<NeonRain>();
+        if(weather)weather.SetRainEnabled(false);
+        yield return null;CheckWeather("手动停雨",false);
+        if(weather)weather.SetRainEnabled(true);
+        yield return new WaitForSeconds(.65f);CheckWeather("恢复降雨",true);
         Test(FindObjectsOfType<CrowdWalker>().Count(w=>w.HasRoute)==8,"八位行人路径");
         Test(city.Points.Count==9&&FindObjectsOfType<CityResident>().Length==2,"九处探索点和两位可交谈居民 "+city.Points.Count+"/"+FindObjectsOfType<CityResident>().Length);
         foreach(var shop in FindObjectsOfType<ShopPoint>()){
@@ -265,7 +279,7 @@ public sealed class NeonWalkCheck:MonoBehaviour
             hero.SetYaw(90);yield return new WaitForSeconds(.35f);yield return Press();
         }
         yield return Step(At(-32.8f,-53.76f,22));
-        hero.SetYaw(160);yield return new WaitForSeconds(.4f);CaptureView("House");
+        hero.SetYaw(160);yield return new WaitForSeconds(.4f);CheckWeather("7B 客厅",false);CaptureView("House");
         yield return Step(At(-28.99f,-53.76f,22));
         hero.SetYaw(180);yield return new WaitForSeconds(.4f);CaptureView("Hall");
         yield return Step(At(-29.23f,-60.3f,22));
@@ -336,7 +350,7 @@ public sealed class NeonWalkCheck:MonoBehaviour
             yield return new WaitForSeconds(3.6f);
             Test(hero.transform.position.y>24.5f,"旋梯到卧室 "+hero.transform.position);
             yield return Step(At(-32.93f,-61.24f,24.93f));
-            hero.SetYaw(-90);yield return new WaitForSeconds(.4f);CaptureView("Bed");
+            hero.SetYaw(-90);yield return new WaitForSeconds(.4f);CheckWeather("7B 夹层",false);CaptureView("Bed");
             var savedPosition = hero.transform.position;
             yield return Press();
             if (TestApartmentCheckpoint())
@@ -367,7 +381,11 @@ public sealed class NeonWalkCheck:MonoBehaviour
         yield return Step(At(-29,-53.76f,22));
         yield return LiftRide(false);
         yield return Step(At(-28,-56.45f));
-        foreach (var point in new[]{At(-28,-56.45f),At(-20,-62),At(0,-87),At(0,-103),At(0,-132)}) yield return WalkTo(point);
+        foreach (var point in new[]{At(-28,-56.45f),At(-20,-62),At(0,-87),At(0,-103),At(0,-132)})
+        {
+            yield return WalkTo(point);
+            if(point.z==-87)CheckWeather("公寓返回大道",true);
+        }
         yield return WalkTo(At(0,-151));
         Test(Vector3.Distance(hero.transform.position,At(0,-151))<1,"7B 到南港连续步行，无重定位");
         if (local){Debug.Log("[City] DONE loft failures="+failures);Finish(failures);yield break;}

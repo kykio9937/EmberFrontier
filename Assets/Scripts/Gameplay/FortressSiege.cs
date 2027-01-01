@@ -88,8 +88,14 @@ namespace MedusaHorror.Gameplay
                 var piece=new GameObject("坍塌石材_"+made);piece.transform.SetParent(ruins.transform,false);piece.transform.position=position+Vector3.up*.7f;piece.transform.rotation=Quaternion.Euler(65+made%4*12,made*47,25);piece.transform.localScale=source.transform.lossyScale*.55f;piece.AddComponent<MeshFilter>().sharedMesh=source.sharedMesh;piece.AddComponent<MeshRenderer>().sharedMaterials=renderer.sharedMaterials;made++;
             }
         }
+        bool siegeMusic;
         void Update()
         {
+            if (siegeMusic != Fighting && AudioDirector.Instance)
+            {
+                siegeMusic = Fighting;
+                AudioDirector.Instance.SetBattleMusic(siegeMusic);
+            }
             if (!stationsCreated) { CreateRepairStations(); stationsCreated = true; }
             impact=Mathf.MoveTowards(impact,0,Time.deltaTime*2);if(shieldMaterial!=null)shieldMaterial.SetFloat("_Impact",impact);
             var d = SaveSystem.Data;

@@ -175,6 +175,7 @@ public class ChapterSmoke : MonoBehaviour
                 ok &= ready;
             }
             if(i==4)ok &= d.wanderer && d.fortressOutcome==3;
+            if(!hero){Debug.LogError("Missing hero in "+scene);Application.Quit(3);yield break;}
             Debug.Log("[CHAPTER] "+i+" ok="+ok+" "+scene+" pos="+hero.transform.position+" hp="+d.health+" level="+d.level+" cp="+CheckpointSystem.HasCheckpoint);
             if(!SaveSystem.DemoActive){Application.Quit(4);yield break;}
             if(i==1 || i==3 || i==6)
@@ -190,9 +191,12 @@ public class ChapterSmoke : MonoBehaviour
             {
                 var gear=hero.GetComponent<MedusaHorror.Player.WeaponLoadout>();
                 bool toggle=MedusaHorror.Player.PlayerViewMode.Toggle(gear);
-                gear.Equip(MedusaHorror.Player.WeaponKind.Gun);
+                gear.Equip(MedusaHorror.Player.WeaponKind.Rifle);
                 yield return new WaitForSecondsRealtime(2);
-                Debug.Log("[Gear] lv="+d.level+" toggle="+toggle+" first="+MedusaHorror.Player.PlayerViewMode.IsFirstPerson+" weapon="+gear.Current+" gun="+gear.gun.inputEnabled);
+                ok &= toggle==(i==2) && MedusaHorror.Player.PlayerViewMode.IsFirstPerson==(i==1)
+                    && (gear.Current==MedusaHorror.Player.WeaponKind.Rifle)==(i==2)
+                    && gear.rifle.inputEnabled==(i==2) && hero.GetComponents<MedusaHorror.Player.PlayerWeapon>().Length==1;
+                Debug.Log("[Gear] lv="+d.level+" toggle="+toggle+" first="+MedusaHorror.Player.PlayerViewMode.IsFirstPerson+" weapon="+gear.Current+" gun="+gear.rifle.inputEnabled);
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(folder,"Gear"+i+".png"));
                 yield return new WaitForSecondsRealtime(.6f);
                 if(i==2)
@@ -204,17 +208,32 @@ public class ChapterSmoke : MonoBehaviour
                     ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(folder,"ThirdBlade.png"));
                     yield return new WaitForSecondsRealtime(.35f);
                     yield return RecordCombo(gear.sword,folder,"Third");
-                    gear.Equip(MedusaHorror.Player.WeaponKind.Gun);
+                    gear.Equip(MedusaHorror.Player.WeaponKind.Rifle);
                     yield return new WaitForSecondsRealtime(2);
                     MedusaHorror.Player.PlayerViewMode.Toggle(gear);
                     yield return new WaitForSecondsRealtime(.6f);
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(folder,"Pistol.png"));
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(folder,"RifleReady.png"));
                     yield return new WaitForSecondsRealtime(.35f);
-                    gear.gun.RestoreAmmo(1,60);
-                    gear.gun.TryReload();
+                    var view=GameObject.Find("NovaView");
+                    var mesh=view ? view.GetComponentInChildren<SkinnedMeshRenderer>() : null;
+                    bool visible=mesh && mesh.enabled && mesh.sharedMesh && mesh.sharedMesh.subMeshCount==1;
+                    var muzzle=view ? view.GetComponentsInChildren<Transform>().FirstOrDefault(t=>t.name=="Muzzle") : null;
+                    var camera=Camera.main;
+                    var point=muzzle && camera ? camera.WorldToViewportPoint(muzzle.position) : Vector3.zero;
+                    visible &= point.z>0 && point.x>0 && point.x<1 && point.y>0 && point.y<1;
+                    Debug.Log("[NOVA] muzzle viewport="+point);
+                    int before=gear.rifle.AmmoInMagazine;
+                    gear.rifle.DebugFireOnce();
+                    yield return new WaitForSecondsRealtime(.3f);
+                    bool fired=before>0 && gear.rifle.AmmoInMagazine==before-1;
+                    gear.rifle.RestoreAmmo(1,60);
+                    gear.rifle.TryReload();
                     yield return new WaitForSecondsRealtime(.48f);
                     ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(folder,"Reload.png"));
                     yield return new WaitForSecondsRealtime(1.6f);
+                    bool loaded=gear.rifle.AmmoInMagazine==gear.rifle.MagazineSize && gear.rifle.ReserveAmmo==61-gear.rifle.MagazineSize;
+                    Debug.Log($"[NOVA] arms={visible} fired={fired} reload={loaded}");
+                    ok &= visible && fired && loaded;
                     gear.Equip(MedusaHorror.Player.WeaponKind.Rifle);
                     yield return new WaitForSecondsRealtime(2f);
                     ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(folder,"Rifle.png"));

@@ -19,6 +19,7 @@ namespace MedusaHorror.Gameplay
             speaker=gameObject.AddComponent<AudioSource>();
             speaker.playOnAwake=false;
             speaker.volume=.19f;
+            if (AudioDirector.Instance) AudioDirector.Instance.RegisterAmbience(speaker);
             const int rate=22050;
             var samples=new float[rate*2];
             for(int i=0;i<samples.Length;i++){

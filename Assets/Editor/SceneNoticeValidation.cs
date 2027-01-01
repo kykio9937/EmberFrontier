@@ -18,7 +18,7 @@ namespace MedusaHorror.EditorTools
     {
         const string Work = "E:/UnityProjects/PlayerAnimationWork/SceneNoticeCheck";
         const string Key = "Medusa.SceneNoticeValidation";
-        static readonly string[] Scenes = { "W0_Base", "W1_Hospital", "W2_Wasteland", "W3_Subway", "W4_NeonStreet", "W5_AlienGate" };
+        static readonly string[] Scenes = { "W0_Base", "W1_Hospital", "W2_Stronghold", "W3_Subway", "W4_NeonStreet", "W5_AlienGate" };
         static double _since;
         static int _index, _stage, _passed, _errors, _warnings;
         static readonly StringBuilder Report = new StringBuilder();

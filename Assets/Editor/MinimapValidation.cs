@@ -18,7 +18,7 @@ namespace MedusaHorror.EditorTools
     {
         const string Work = "E:/UnityProjects/PlayerAnimationWork/MinimapCheck";
         const string Key = "Medusa.MinimapCheck";
-        static readonly string[] Scenes = { "W0_Base", "W1_Hospital", "W2_Wasteland", "W3_Subway", "W4_NeonStreet", "W5_AlienGate" };
+        static readonly string[] Scenes = { "W0_Base", "W1_Hospital", "W2_Stronghold", "W3_Subway", "W4_NeonStreet", "W5_AlienGate" };
         static readonly Vector3[] HospitalPoints = { new Vector3(-10, 0.2f, 26), new Vector3(0, 0.2f, 26), new Vector3(10, 0.2f, 38), new Vector3(-5, 8.2f, 145), new Vector3(6, 14.2f, 150) };
         static readonly string[] HospitalAreas = { "值班室", "一楼住院走廊", "检查室", "二楼环形侧廊", "天台星门平台" };
         static double _since;

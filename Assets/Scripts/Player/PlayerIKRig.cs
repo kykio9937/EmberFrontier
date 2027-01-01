@@ -196,7 +196,7 @@ namespace MedusaHorror.Player
             if (_loadout == null) _loadout = _player.GetComponent<WeaponLoadout>();
             if (_loadout != null)
             {
-                _heldWeapon = _loadout.Current == WeaponKind.Rifle ? _loadout.rifle : _loadout.gun;
+                _heldWeapon = _loadout.rifle;
                 _weaponRig = _loadout.Current != WeaponKind.Sword && _heldWeapon != null ? _heldWeapon.GripTarget : null;
             }
             else if (_weaponRig == null) _weaponRig = _player.Find("WeaponRig");
