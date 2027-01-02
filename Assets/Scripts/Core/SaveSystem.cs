@@ -201,6 +201,7 @@ namespace MedusaHorror.Core
         // 只有新建数据写入当前版本，老档中缺少该字段时仍由 Normalize 迁移。
         public static SaveData CreateNewData() => new SaveData { survivalVersion = 1 };
 
+        /// <summary>暂存普通档引用并启用章节数据。重置检查点会话，防止沿用上一次演示的恢复位置。</summary>
         public static void BeginDemo(SaveData seed)
         {
             EndDemo();
@@ -209,6 +210,7 @@ namespace MedusaHorror.Core
             ApplyPrefs(seed);
             CheckpointSystem.ResetSession();
         }
+        /// <summary>恢复进入演示前的数据，并丢弃演示期间的检查点会话。</summary>
         public static void EndDemo()
         {
             if (!DemoActive) return;

@@ -107,8 +107,19 @@ full=body+'\n\n'+appendix+'\n'
 # CommonMark requires a boundary after punctuation-ending bold labels in Chinese prose.
 full=re.sub(r'\*\*([^*\n]+)\*\*(?=\S)',r'**\1** ',full)
 mdname='MedusaHorror_Unity客户端开发学习与面试手册.md'
-(out/mdname).write_text(full,encoding='utf-8')
 md=MarkdownIt('commonmark',{'html':False}).enable('table')
+# 离线手册不依赖仓库目录，代码链接固定到生成时的提交。
+def public_link(match):
+    rel=match.group(1)
+    if rel.startswith('../Assets/'):
+        rel=rel[3:]
+    elif '/' not in rel and rel.endswith('.md'):
+        rel='docs/'+rel
+    else:
+        return match.group(0)
+    return '](https://github.com/kykio9937/EmberFrontier/blob/'+manifest['sourceCommit']+'/'+rel+')'
+full=re.sub(r'\]\(([^()\n]+)\)',public_link,full)
+(out/mdname).write_text(full,encoding='utf-8')
 rendered=md.render(full)
 headings=[];used={}
 def heading(match):
@@ -120,19 +131,15 @@ toc=''.join(f'<a class="level{l}" href="#{slug}">{html.escape(title)}</a>' for l
 css='''*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#23313f;font-family:"Microsoft YaHei","Segoe UI",sans-serif;line-height:1.85}nav{position:fixed;left:0;top:0;bottom:0;width:290px;overflow:auto;background:#132737;color:#dce6ee;padding:24px 18px}nav a{display:block;color:inherit;text-decoration:none;font-size:13px;padding:4px 0}nav a:hover{color:#7ee1c9}nav .level2{padding-left:12px}nav .level3{padding-left:24px;color:#b3c6d6}main{max-width:1120px;margin-left:310px;padding:42px 48px 100px;background:white}h1,h2,h3{line-height:1.45;color:#123e53;scroll-margin-top:20px}h1{font-size:30px;border-bottom:3px solid #25a48f;padding-bottom:14px;margin-top:46px}h2{font-size:24px;margin-top:34px}h3{font-size:19px}p,li{font-size:16px}a{color:#087b87}blockquote{margin:20px 0;border-left:4px solid #25a48f;background:#edf8f5;padding:12px 20px}table{border-collapse:collapse;width:100%;font-size:13px;margin:22px 0;overflow-wrap:anywhere}th,td{border:1px solid #cbd8df;padding:9px 12px;text-align:left;vertical-align:top}th{background:#e6f1f3}tr:nth-child(even){background:#f6f9fa}code{background:#eef2f5;padding:2px 5px;border-radius:4px}pre{background:#132737;color:#dfefed;padding:18px;overflow:auto;white-space:pre-wrap}pre code{background:none;padding:0}img{max-width:100%;border:1px solid #cad6dd}footer{color:#667;font-size:13px;margin-top:50px}@media(max-width:900px){nav{position:static;width:auto;max-height:330px}main{margin:0;padding:24px}}@media print{nav{display:none}main{margin:0;padding:0;max-width:none}h1{break-before:page}h1:first-child{break-before:auto}a{color:inherit}pre,table{font-size:10px}p,li{font-size:11px}tr{break-inside:avoid}}'''
 css+='table th:last-child,table td:last-child{min-width:64px;white-space:normal}table code{overflow-wrap:anywhere} @page{size:A4;margin:15mm}'
 css+='@media print{body{background:white}h1,h2,h3{break-after:avoid;page-break-after:avoid}img{break-inside:avoid}footer{background:white}}'
-document=f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MedusaHorror Unity学习与面试手册</title><style>{css}</style></head><body><nav><h2 style="color:white">学习导航</h2>{toc}</nav><main>{rendered}<footer>生成依据：项目源码、Git历史及实测报告。检索源码请使用编辑器或Ctrl+F；打印可在浏览器选择另存为PDF。</footer></main></body></html>'
+document=f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>余烬边界 Unity 学习与面试手册</title><style>{css}</style></head><body><nav><h2 style="color:white">学习导航</h2>{toc}</nav><main>{rendered}<footer>生成依据：项目源码、Git历史及实测报告。检索源码请使用编辑器或Ctrl+F；打印可在浏览器选择另存为PDF。</footer></main></body></html>'
 (out/'MedusaHorror_Unity客户端开发学习与面试手册.html').write_text(document,encoding='utf-8')
 for name in ['probe-v1.png','probe-v2.png','hospital-panel.png']:
     if (work/name).exists():shutil.copy2(work/name,out/'验收证据'/name)
-readme='''更新日期：2026-12-11。先打开 MedusaHorror_Unity客户端开发学习与面试手册.html，左侧目录可跳转；Markdown为可编辑版本。
-新增第33—39章：写实堡垒、攻城、生存、死亡掉落复活、界面与技能移除、问题复盘、面试Demo详细清单。
-PDF只有在本次重新生成后才代表最新版本，旧PDF应存入历史版本，避免误读。
-本次新增第29—32章：列车收费与恢复、W4自由探索与可选支线、真实问题复盘、学习练习与面试讲解。
-所有列车线路单程200信用点，返回堡垒也收费。W4支线不限制探索和撤离。
-W3最新运行验收42项、W4最新55项通过；证据放在验收证据/W3Experience和W4Experience。
-先读01、05、13、19—21章，再阅读全篇与源码索引。不要只背结论，每章至少复现一个练习。
-验收证据保存了资源更新报告。旧客户端V1到V2是资源更新，不是C#代码热更新。
-项目仍有原型边界；面试时按自己真正理解、操作过的范围讲述，诚实说明AI辅助。
+readme=f'''余烬边界 Unity 客户端开发与面试手册
+生成时间 {stamp}
+先打开 HTML，左侧目录可跳转。文件名沿用旧项目标识，便于已有书签继续使用。
+先练购票取消、章节隔离、武器切换三个场景，再查附录 A 源码索引。
+文中的检查结果对应各自版本。历史证据保留原始数字，资源更新实验仅覆盖资源内容。
 '''
 (out/'先读我.txt').write_text(readme,encoding='utf-8')
 print(json.dumps({'output':str(out),'characters':len(full),'sourceFiles':len(paths),'sourceLines':total,'headings':len(headings)},ensure_ascii=False))
